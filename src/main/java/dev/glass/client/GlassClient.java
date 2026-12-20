@@ -56,8 +56,8 @@ public final class GlassClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.world == null) return;
             int x = 8, y = 8;
-            context.fill(x - 4, y - 4, x + 150, y + 49, 0x88313B50);
-            context.fill(x - 4, y - 4, x + 150, y - 2, 0xFF75D9FF);
+            GlassVisuals.panel(context, x - 4, y - 4, 154, 53, 12, true, false,
+                (System.currentTimeMillis() % 11000L) / 11000.0f);
             context.drawTextWithShadow(mc.textRenderer, "GLASS CLIENT", x, y, 0xFFBDEEFF);
             context.drawTextWithShadow(mc.textRenderer,
                 "FPS " + mc.getCurrentFps() + "  XYZ " +
@@ -69,8 +69,8 @@ public final class GlassClient implements ClientModInitializer {
             if (enabled("Target HUD") && currentTarget != null && currentTarget.isAlive()) {
                 int tx = mc.getWindow().getScaledWidth() / 2 + 12;
                 int ty = mc.getWindow().getScaledHeight() / 2 + 12;
-                context.fill(tx, ty, tx + 132, ty + 34, 0xAA202B3A);
-                context.fill(tx, ty, tx + 132, ty + 2, 0xFF75D9FF);
+                GlassVisuals.panel(context, tx, ty, 132, 34, 10, true, false,
+                    (System.currentTimeMillis() % 11000L) / 11000.0f);
                 context.drawTextWithShadow(mc.textRenderer, currentTarget.getName().getString(),
                     tx + 6, ty + 6, 0xFFFFFFFF);
                 context.drawTextWithShadow(mc.textRenderer,
@@ -79,7 +79,8 @@ public final class GlassClient implements ClientModInitializer {
             }
             if (enabled("Keybinds")) {
                 int ky = 62;
-                context.fill(6, ky - 4, 104, ky + 18, 0x77313B50);
+                GlassVisuals.panel(context, 6, ky - 4, 98, 22, 8, false, false,
+                    (System.currentTimeMillis() % 11000L) / 11000.0f);
                 context.drawTextWithShadow(mc.textRenderer, "RIGHT SHIFT  GUI", 10, ky, 0xFFBDEEFF);
                 context.drawTextWithShadow(mc.textRenderer, "H  HUD", 10, ky + 10, 0xFFEAF7FF);
             }
