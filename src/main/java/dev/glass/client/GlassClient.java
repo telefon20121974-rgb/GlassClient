@@ -33,8 +33,8 @@ public final class GlassClient implements ClientModInitializer {
     static {
         for (String name : new String[] {
             "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
-            "Velocity", "Auto Potion", "Attack Aura", "Target HUD", "No Slow",
-            "Keybinds", "Staff Alert"
+            "Velocity", "Attack Aura", "Target HUD", "Keybinds", "Staff Alert",
+            "Coordinates", "FPS", "Ping", "Armor HUD"
         }) MODULES.put(name, false);
         MODULES.put("HUD", true);
         MODULES.put("Keybinds", true);
@@ -67,6 +67,36 @@ public final class GlassClient implements ClientModInitializer {
             context.drawTextWithShadow(mc.textRenderer,
                 "Modules " + MODULES.values().stream().filter(Boolean::booleanValue).count(),
                 x, y + 26, 0xFF9FC7D9);
+            int infoY = y + 40;
+            if (enabled("Coordinates")) {
+                var pos = mc.player.getBlockPos();
+                context.drawTextWithShadow(mc.textRenderer,
+                    "XYZ " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ(),
+                    x, infoY, 0xFFEAF7FF);
+                infoY += 12;
+            }
+            if (enabled("FPS")) {
+                context.drawTextWithShadow(mc.textRenderer, "FPS " + mc.getCurrentFps(),
+                    x, infoY, 0xFFBDEEFF);
+                infoY += 12;
+            }
+            if (enabled("Ping") && mc.getNetworkHandler() != null) {
+                var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+                if (entry != null) {
+                    context.drawTextWithShadow(mc.textRenderer, "PING " + entry.getLatency() + " ms",
+                        x, infoY, 0xFFBDEEFF);
+                    infoY += 12;
+                }
+            }
+            if (enabled("Armor HUD")) {
+                int ax = mc.getWindow().getScaledWidth() / 2 - 72;
+                int ay = mc.getWindow().getScaledHeight() - 42;
+                for (int slot = 3; slot >= 0; slot--) {
+                    ItemStack armor = mc.player.getInventory().getArmorStack(slot);
+                    context.drawItem(armor, ax, ay);
+                    ax += 18;
+                }
+            }
             if (enabled("Target HUD") && currentTarget != null && currentTarget.isAlive()) {
                 int tx = mc.getWindow().getScaledWidth() / 2 + 12;
                 int ty = mc.getWindow().getScaledHeight() / 2 + 12;
