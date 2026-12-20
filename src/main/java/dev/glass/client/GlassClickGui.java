@@ -168,9 +168,9 @@ public final class GlassClickGui extends Screen {
         List<String> result = new ArrayList<>();
         for (String name : GlassClient.MODULES.keySet()) {
             boolean include = switch (category) {
-                case "Combat" -> List.of("Attack Aura", "Velocity", "Auto Potion", "Target HUD").contains(name);
+                case "Combat" -> List.of("Attack Aura", "Velocity", "Target HUD").contains(name);
                 case "Movement" -> List.of("Auto Sprint", "No Slow").contains(name);
-                case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright").contains(name);
+                case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD").contains(name);
                 case "Player" -> List.of("Auto Totem").contains(name);
                 default -> List.of("Keybinds", "Staff Alert").contains(name);
             };
@@ -188,10 +188,13 @@ public final class GlassClickGui extends Screen {
             case "Auto Sprint" -> "Sprint while moving forward";
             case "Auto Totem" -> "Move a totem to offhand";
             case "Velocity" -> "Reduce incoming knockback";
-            case "Auto Potion" -> "Potion automation placeholder";
+            case "Coordinates" -> "Show live world coordinates";
+            case "FPS" -> "Display current frame rate";
+            case "Ping" -> "Display server latency";
+            case "Armor HUD" -> "Show equipped armor items";
             case "Attack Aura" -> "Automatic nearby-target attack";
             case "Target HUD" -> "Show current target status";
-            case "No Slow" -> "Movement module placeholder";
+            
             case "Keybinds" -> "Show client hotkeys";
             case "Staff Alert" -> "Heuristic staff-name alert";
             default -> "Client module";
