@@ -42,6 +42,7 @@ public final class GlassClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        GlassConfig.load();
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
             KeyBinding.MISC_CATEGORY
@@ -196,5 +197,8 @@ public final class GlassClient implements ClientModInitializer {
     }
 
     public static boolean enabled(String name) { return MODULES.getOrDefault(name, false); }
-    public static void toggle(String name) { MODULES.computeIfPresent(name, (k, v) -> !v); }
+    public static void toggle(String name) {
+        MODULES.computeIfPresent(name, (k, v) -> !v);
+        GlassConfig.save();
+    }
 }
