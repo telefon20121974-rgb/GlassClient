@@ -1,0 +1,199 @@
+package dev.glass.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class GlassClient implements ClientModInitializer {
+    public static final String MOD_ID = "glassclient";
+    public static final Map<String, Boolean> MODULES = new LinkedHashMap<>();
+    public static LivingEntity currentTarget;
+    public static KeyBinding clickGuiKey;
+    public static KeyBinding toggleHudKey;
+    private static double oldGamma = 1.0;
+    private static boolean gammaSaved = false;
+    private static int staffAlertCooldown = 0;
+
+    static {
+        for (String name : new String[] {
+            "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
+            "Velocity", "Auto Potion", "Attack Aura", "Target HUD", "No Slow",
+            "Keybinds", "Staff Alert"
+        }) MODULES.put(name, false);
+        MODULES.put("HUD", true);
+        MODULES.put("Keybinds", true);
+    }
+
+    @Override
+    public void onInitializeClient() {
+        clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.glassclient.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
+            KeyBinding.MISC_CATEGORY
+        ));
+        toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.glassclient.hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H,
+            KeyBinding.MISC_CATEGORY
+        ));
+
+        HudElementRegistry.addLast(Identifier.of(MOD_ID, "glass_hud"), (context, tickCounter) -> {
+            if (!enabled("HUD")) return;
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.player == null || mc.world == null) return;
+            int x = 8, y = 8;
+            context.fill(x - 4, y - 4, x + 150, y + 49, 0x88313B50);
+            context.fill(x - 4, y - 4, x + 150, y - 2, 0xFF75D9FF);
+            context.drawTextWithShadow(mc.textRenderer, "GLASS CLIENT", x, y, 0xFFBDEEFF);
+            context.drawTextWithShadow(mc.textRenderer,
+                "FPS " + mc.getCurrentFps() + "  XYZ " +
+                (int)mc.player.getX() + " " + (int)mc.player.getY() + " " + (int)mc.player.getZ(),
+                x, y + 13, 0xFFEAF7FF);
+            context.drawTextWithShadow(mc.textRenderer,
+                "Modules " + MODULES.values().stream().filter(Boolean::booleanValue).count(),
+                x, y + 26, 0xFF9FC7D9);
+            if (enabled("Target HUD") && currentTarget != null && currentTarget.isAlive()) {
+                int tx = mc.getWindow().getScaledWidth() / 2 + 12;
+                int ty = mc.getWindow().getScaledHeight() / 2 + 12;
+                context.fill(tx, ty, tx + 132, ty + 34, 0xAA202B3A);
+                context.fill(tx, ty, tx + 132, ty + 2, 0xFF75D9FF);
+                context.drawTextWithShadow(mc.textRenderer, currentTarget.getName().getString(),
+                    tx + 6, ty + 6, 0xFFFFFFFF);
+                context.drawTextWithShadow(mc.textRenderer,
+                    String.format(java.util.Locale.ROOT, "%.1f HP", currentTarget.getHealth()),
+                    tx + 6, ty + 19, 0xFFBDEEFF);
+            }
+            if (enabled("Keybinds")) {
+                int ky = 62;
+                context.fill(6, ky - 4, 104, ky + 18, 0x77313B50);
+                context.drawTextWithShadow(mc.textRenderer, "RIGHT SHIFT  GUI", 10, ky, 0xFFBDEEFF);
+                context.drawTextWithShadow(mc.textRenderer, "H  HUD", 10, ky + 10, 0xFFEAF7FF);
+            }
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+    }
+
+    private void onTick(MinecraftClient mc) {
+        while (clickGuiKey.wasPressed()) mc.setScreen(new GlassClickGui());
+        while (toggleHudKey.wasPressed()) toggle("HUD");
+        if (mc.player == null || mc.world == null) {
+            currentTarget = null;
+            return;
+        }
+        if (enabled("Auto Sprint")) mc.player.setSprinting(mc.player.forwardSpeed > 0.0F);
+        updateBrightness(mc);
+        updateEsp(mc);
+        updateTotem(mc);
+        updateAura(mc);
+        updateVelocity(mc);
+        updatePotion(mc);
+        updateStaffAlerts(mc);
+    }
+
+    private static void updateBrightness(MinecraftClient mc) {
+        boolean bright = enabled("FullBright") || enabled("X-Ray");
+        if (bright && !gammaSaved) {
+            oldGamma = mc.options.getGamma().getValue();
+            gammaSaved = true;
+        }
+        if (bright) mc.options.getGamma().setValue(16.0);
+        else if (gammaSaved) {
+            mc.options.getGamma().setValue(oldGamma);
+            gammaSaved = false;
+        }
+    }
+
+    private static void updateEsp(MinecraftClient mc) {
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity instanceof PlayerEntity player && player != mc.player)
+                entity.setGlowing(enabled("ESP"));
+        }
+    }
+
+    private static void updateTotem(MinecraftClient mc) {
+        if (!enabled("Auto Totem") || mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
+        for (int i = 0; i < mc.player.getInventory().size(); i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+                mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId,
+                    inventoryIndexToSlot(i), 40, SlotActionType.SWAP, mc.player);
+                break;
+            }
+        }
+    }
+
+    private static int inventoryIndexToSlot(int index) {
+        if (index >= 0 && index < 9) return 36 + index;
+        return index;
+    }
+
+    private static void updateAura(MinecraftClient mc) {
+        if (!enabled("Attack Aura")) {
+            currentTarget = null;
+            return;
+        }
+        LivingEntity best = null;
+        double bestDistance = 4.2;
+        for (Entity entity : mc.world.getEntities()) {
+            if (!(entity instanceof LivingEntity living) || entity == mc.player ||
+                !living.isAlive() || living.isRemoved()) continue;
+            if (living instanceof PlayerEntity p && (p.isSpectator() || p.isCreative())) continue;
+            double distance = mc.player.distanceTo(living);
+            if (distance < bestDistance && mc.player.canSee(living)) {
+                best = living;
+                bestDistance = distance;
+            }
+        }
+        currentTarget = best;
+        if (best != null && mc.player.getAttackCooldownProgress(0.0F) >= 0.92F) {
+            mc.interactionManager.attackEntity(mc.player, best);
+            mc.player.swingHand(Hand.MAIN_HAND);
+        }
+    }
+
+    private static void updateVelocity(MinecraftClient mc) {
+        if (enabled("Velocity") && mc.player.hurtTime > 0) {
+            var v = mc.player.getVelocity();
+            mc.player.setVelocity(v.multiply(0.35, 1.0, 0.35));
+        }
+    }
+
+    private static void updatePotion(MinecraftClient mc) {
+        // Placeholder: no automatic potion use without explicit slot/effect configuration.
+    }
+
+    private static void updateStaffAlerts(MinecraftClient mc) {
+        if (!enabled("Staff Alert") || mc.getNetworkHandler() == null || staffAlertCooldown > 0) {
+            if (staffAlertCooldown > 0) staffAlertCooldown--;
+            return;
+        }
+        for (var entry : mc.getNetworkHandler().getPlayerList()) {
+            String name = entry.getProfile().getName().toLowerCase(java.util.Locale.ROOT);
+            if (name.contains("admin") || name.contains("moder") || name.contains("helper") ||
+                name.contains("staff")) {
+                mc.player.sendMessage(net.minecraft.text.Text.literal("§b[Glass] §fPossible staff online: §e" +
+                    entry.getProfile().getName()), false);
+                staffAlertCooldown = 20 * 30;
+                break;
+            }
+        }
+    }
+
+    public static boolean enabled(String name) { return MODULES.getOrDefault(name, false); }
+    public static void toggle(String name) { MODULES.computeIfPresent(name, (k, v) -> !v); }
+}
