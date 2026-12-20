@@ -169,7 +169,7 @@ public final class GlassClickGui extends Screen {
         for (String name : GlassClient.MODULES.keySet()) {
             boolean include = switch (category) {
                 case "Combat" -> List.of("Attack Aura", "Velocity", "Target HUD").contains(name);
-                case "Movement" -> List.of("Auto Sprint", "No Slow").contains(name);
+                case "Movement" -> List.of("Auto Sprint").contains(name);
                 case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD").contains(name);
                 case "Player" -> List.of("Auto Totem").contains(name);
                 default -> List.of("Keybinds", "Staff Alert").contains(name);
