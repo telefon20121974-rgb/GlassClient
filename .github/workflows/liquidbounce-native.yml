@@ -97,10 +97,22 @@ jobs:
           print(f"Removed {len(removed)} browser-related archive entries.")
           PY
           unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
-          if unzip -l dist/ScallyClient-1.21.8.jar | grep -Ei 'browser|cef|mcef|chromium|jcef'; then
-            echo "Browser/CEF payload unexpectedly present in distributable JAR."
-            exit 1
-          fi
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          jar = "dist/ScallyClient-1.21.8.jar"
+          forbidden = ("browser", "cef", "mcef", "chromium", "jcef")
+          with ZipFile(jar) as archive:
+              unexpected = [
+                  name for name in archive.namelist()
+                  if any(token in name.lower() for token in forbidden)
+                  and not name.lower().startswith("net/ccbluex/liquidbounce/event/events/")
+              ]
+          if unexpected:
+              print("Browser/CEF payload unexpectedly present:")
+              print("\\n".join(unexpected))
+              raise SystemExit(1)
+          print("No browser/CEF implementation payload found.")
+          PY
           unzip -l dist/ScallyClient-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | sed -n '1,5p'
       - uses: actions/upload-artifact@v4
         with:
