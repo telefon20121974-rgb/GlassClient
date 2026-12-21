@@ -164,13 +164,15 @@ public final class GlassClickGui extends Screen {
         int x = contentX;
         ctx.fill(x, y - 8, contentRight, y - 7, 0x287DC3D8);
         ctx.drawTextWithShadow(textRenderer, profileMessage, x, y, 0xFF6F91A5);
-        if (contentRight - x >= 300) {
-            GlassVisuals.panel(ctx, contentRight - 172, y - 5, 76, 22, 8, false, false, phase);
-            GlassVisuals.panel(ctx, contentRight - 88, y - 5, 76, 22, 8, false, false, phase);
-            ctx.drawTextWithShadow(textRenderer, "SAVE", contentRight - 149, y + 2, 0xFFBDEEFF);
-            ctx.drawTextWithShadow(textRenderer, "LOAD", contentRight - 65, y + 2, 0xFFBDEEFF);
+        if (contentRight - x >= 360) {
+            int[] offsets = {-260, -194, -128, -62};
+            String[] labels = {"SAVE", "LOAD", "EXPORT", "IMPORT"};
+            for (int i = 0; i < offsets.length; i++) {
+                int bx = contentRight + offsets[i];
+                GlassVisuals.panel(ctx, bx, y - 5, 58, 22, 8, false, false, phase);
+                ctx.drawTextWithShadow(textRenderer, labels[i], bx + 8, y + 2, 0xFFBDEEFF);
+            }
         }
-        ctx.drawTextWithShadow(textRenderer, "ESC", panelX + panelW - 48, y, 0xFFB5D9E8);
     }
 
     private List<String> filteredModules() {
@@ -234,15 +236,21 @@ public final class GlassClickGui extends Screen {
         if (searchFocused) return true;
 
         int footerY = panelY + panelH - 34;
-        if (contentRight - contentX >= 300 && mouseY >= footerY - 5 && mouseY < footerY + 17) {
-            if (inside(mouseX, mouseY, contentRight - 172, footerY - 5, 76, 22)) {
-                profileMessage = GlassConfig.saveProfile("default")
-                    ? "PROFILE SAVED" : "SAVE FAILED";
+        if (contentRight - contentX >= 360 && mouseY >= footerY - 5 && mouseY < footerY + 17) {
+            if (inside(mouseX, mouseY, contentRight - 260, footerY - 5, 58, 22)) {
+                profileMessage = GlassConfig.saveProfile("default") ? "SAVED" : "SAVE FAILED";
                 return true;
             }
-            if (inside(mouseX, mouseY, contentRight - 88, footerY - 5, 76, 22)) {
-                profileMessage = GlassConfig.loadProfile("default")
-                    ? "PROFILE LOADED" : "NO SAVED PROFILE";
+            if (inside(mouseX, mouseY, contentRight - 194, footerY - 5, 58, 22)) {
+                profileMessage = GlassConfig.loadProfile("default") ? "LOADED" : "NO PROFILE";
+                return true;
+            }
+            if (inside(mouseX, mouseY, contentRight - 128, footerY - 5, 58, 22)) {
+                profileMessage = GlassConfig.exportProfiles() ? "EXPORTED" : "EXPORT FAILED";
+                return true;
+            }
+            if (inside(mouseX, mouseY, contentRight - 62, footerY - 5, 58, 22)) {
+                profileMessage = GlassConfig.importProfiles() ? "IMPORTED" : "NO BACKUP";
                 return true;
             }
         }
