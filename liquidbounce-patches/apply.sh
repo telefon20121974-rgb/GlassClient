@@ -88,6 +88,20 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
 }
 """, encoding="utf-8")
 
+# Remove the obsolete CEF implementation from the compile source set as well as
+# from the final archive. BrowserBackendManager is now backed by the native-mode stub.
+cef_source_dir = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/backend/backends/cef"
+if not cef_source_dir.is_dir():
+    raise SystemExit("Expected upstream CEF backend source directory")
+cef_sources = list(cef_source_dir.glob("*.kt"))
+if not cef_sources:
+    raise SystemExit("Expected CEF backend Kotlin sources")
+for cef_source in cef_sources:
+    cef_source.write_text(
+        "package net.ccbluex.liquidbounce.integration.backend.backends.cef\\n",
+        encoding="utf-8"
+    )
+
 # Keep the Browser API types referenced by legacy screens, but replace the CEF-backed
 # manager with a no-op backend. This prevents class initialization from resolving
 # the removed CefBrowserBackend while keeping unrelated client classes linkable.
