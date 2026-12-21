@@ -21,6 +21,9 @@
 - `glass.onTick(callback)` — зарегистрировать обработчик клиентского тика.
 - `glass.toggleModule(name)` — переключить известный модуль.
 - `glass.isEnabled(name)` — проверить состояние модуля.
+- `glass.getFps()` — получить текущий FPS.
+- `glass.getPosition()` — получить объект с координатами `x`, `y`, `z` или `null`.
+- `glass.notify(text)` — показать локальное сообщение в чате.
 
 Пример файла `hello.js`:
 
