@@ -1,5 +1,5 @@
 /*
- * LiquidBounce Native UI customization.
+ * ScallyClient native UI customization.
  * Based on LiquidBounce 0.35.2; distributed under GPL-3.0-or-later.
  */
 package net.ccbluex.liquidbounce.features.module.modules.render
@@ -12,8 +12,8 @@ import org.lwjgl.glfw.GLFW
 /**
  * Native Minecraft ClickGUI entry point. No browser, CEF, or WebView is used.
  */
-object ModuleClickGui : ClientModule(
-    "ClickGUI",
+object ModuleScallyGui : ClientModule(
+    "ScallyGUI",
     Category.RENDER,
     bind = GLFW.GLFW_KEY_RIGHT_SHIFT,
     disableActivation = true
@@ -22,7 +22,7 @@ object ModuleClickGui : ClientModule(
 
     override fun onEnabled() {
         if (inGame) {
-            mc.setScreen(NativeClickGuiScreen())
+            mc.setScreen(ScallyClickGuiScreen())
         }
         super.onEnabled()
     }
