@@ -98,7 +98,7 @@ jobs:
             echo "Browser/CEF payload unexpectedly present in distributable JAR."
             exit 1
           fi
-          unzip -l dist/ScallyClient-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | head -n 5
+          unzip -l dist/ScallyClient-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | sed -n '1,5p'
       - uses: actions/upload-artifact@v4
         with:
           name: scallyclient-minecraft-1.21.8
