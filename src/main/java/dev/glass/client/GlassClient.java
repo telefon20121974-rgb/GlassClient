@@ -42,6 +42,8 @@ public final class GlassClient implements ClientModInitializer {
     private static int entityRefreshTicks;
     private static int auraRefreshTicks;
     private static int staffCheckTicks;
+    private static int espRefreshTicks;
+    private static boolean espWasEnabled;
     private static final List<Entity> entitySnapshot = new ArrayList<>();
 
     static {
@@ -183,8 +185,14 @@ public final class GlassClient implements ClientModInitializer {
             entitySnapshot.clear();
             for (Entity entity : mc.world.getEntities()) entitySnapshot.add(entity);
         }
-        if (enabled("ESP") || enabled("Attack Aura")) {
+        boolean espEnabled = enabled("ESP");
+        if (espEnabled != espWasEnabled ||
+            (espEnabled && ++espRefreshTicks >= (GlassPerformance.isEnabled() ? 8 : 4))) {
+            espRefreshTicks = 0;
             updateEsp(mc, entitySnapshot);
+            espWasEnabled = espEnabled;
+        }
+        if (enabled("Attack Aura")) {
             if (++auraRefreshTicks >= (GlassPerformance.isEnabled() ? 3 : 1)) {
                 auraRefreshTicks = 0;
                 updateAura(mc, entitySnapshot);
