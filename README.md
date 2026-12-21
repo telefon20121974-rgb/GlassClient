@@ -15,7 +15,7 @@
 - Auto Eat использует еду из хотбара при низком уровне голода.
 - System HUD показывает загрузку CPU и использование RAM (если мониторинг доступен).
 - Session Stats сохраняет время игры, смерти и отслеживаемые клиентом убийства в локальную SQLite-базу.
-- Профили сохраняются в JSON в `.minecraft/config/glassclient/profiles/`.
+- Профили сохраняются в JSON в `.minecraft/config/glassclient/profiles/`; EXPORT / IMPORT создают и восстанавливают ZIP-резервную копию `.minecraft/config/glassclient/profiles-backup.zip`.
 
 ## JavaScript scripts
 Клиент включает встроенный GraalJS runtime. Скрипты размещаются в `.minecraft/config/glassclient/scripts/`. Они загружаются только после включения модуля **Script Engine** в ClickGUI и выгружаются при его выключении.
