@@ -134,6 +134,48 @@ for old in [
     mixin_text = mixin_text.replace(old, "", 1)
 mixin_screen.write_text(mixin_text, encoding="utf-8")
 
+# DownloadingTerrainScreen inherits Screen.init() instead of declaring its own
+# init method. Inject into Screen.init and guard the button to that one screen.
+screen_import = "import net.minecraft.client.gui.screen.Screen;\\n"
+if mixin_text.count(screen_import) != 1:
+    raise SystemExit("Expected Screen import exactly once in MixinScreen")
+mixin_text = mixin_text.replace(
+    screen_import,
+    screen_import
+    + "import net.minecraft.client.gui.screen.DownloadingTerrainScreen;\\n"
+    + "import net.minecraft.client.gui.widget.ButtonWidget;\\n"
+    + "import net.minecraft.screen.ScreenTexts;\\n",
+    1
+)
+hook_anchor = '    @Inject(method = "renderInGameBackground", at = @At("HEAD"), cancellable = true)\\n'
+if mixin_text.count(hook_anchor) != 1:
+    raise SystemExit("Expected renderInGameBackground hook exactly once in MixinScreen")
+button_hook = """    @Inject(method = "init()V", at = @At("TAIL"))
+    private void scallyDownloadingTerrainProceedButton(CallbackInfo ci) {
+        if ((Object) this instanceof DownloadingTerrainScreen
+                && !HideAppearance.INSTANCE.isHidingNow()
+                && this.client != null) {
+            addDrawableChild(ButtonWidget.builder(ScreenTexts.PROCEED,
+                    button -> this.client.setScreen(null))
+                    .dimensions(this.width / 2 - 100, this.height / 4 + 132, 200, 20)
+                    .build());
+        }
+    }
+
+"""
+mixin_text = mixin_text.replace(hook_anchor, button_hook + hook_anchor, 1)
+mixin_screen.write_text(mixin_text, encoding="utf-8")
+
+# The dedicated DownloadingTerrainScreen mixin targeted an inherited method,
+# which Mixin cannot inject into on the subclass. Its behavior now lives in
+# the guarded Screen.init hook above, so unregister the invalid mixin.
+mixins_config = root / "src/main/resources/liquidbounce.mixins.json"
+mixins_text = mixins_config.read_text(encoding="utf-8")
+invalid_entry = '    "minecraft.gui.custom.MixinDownloadingTerrainScreen",\\n'
+if mixins_text.count(invalid_entry) != 1:
+    raise SystemExit("Expected DownloadingTerrainScreen mixin entry exactly once")
+mixins_config.write_text(mixins_text.replace(invalid_entry, "", 1), encoding="utf-8")
+
 
 # MixinScreen's browser-theme init injection is removed above. Keep the
 # DownloadingTerrainScreen proceed button as a direct target-screen injection
