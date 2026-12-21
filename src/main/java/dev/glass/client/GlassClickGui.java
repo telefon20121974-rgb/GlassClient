@@ -72,7 +72,7 @@ public final class GlassClickGui extends Screen {
         ctx.drawTextWithShadow(textRenderer, "GLASS", x + 44, y + 1, 0xFFF0FAFF);
         ctx.drawTextWithShadow(textRenderer, "LIQUID EDITION", x + 44, y + 15, 0xFF86B5CA);
         ctx.drawTextWithShadow(textRenderer, "CLIENT INTERFACE", x, y + 50, 0xFF6D91A7);
-        ctx.drawTextWithShadow(textRenderer, "v0.3  /  1.21.8", x, y + 63, 0xFF6D91A7);
+        ctx.drawTextWithShadow(textRenderer, "v0.4  /  1.21.8", x, y + 63, 0xFF6D91A7);
     }
 
     private void drawCategories(DrawContext ctx, int mouseX, int mouseY) {
