@@ -18,7 +18,7 @@
 - Профили сохраняются в JSON в `.minecraft/config/glassclient/profiles/`.
 
 ## JavaScript scripts
-Клиент включает встроенный GraalJS runtime. Скрипты размещаются в `.minecraft/config/glassclient/scripts/` и загружаются при запуске игры. Для выполнения обработчиков включите модуль **Script Engine** в ClickGUI.
+Клиент включает встроенный GraalJS runtime. Скрипты размещаются в `.minecraft/config/glassclient/scripts/`. Они загружаются только после включения модуля **Script Engine** в ClickGUI и выгружаются при его выключении.
 
 Доступный API:
 - `glass.log(text)` — вывести сообщение в лог.
