@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -233,13 +234,13 @@ public final class GlassClient implements ClientModInitializer {
             if (mc.player.isUsingItem()) return;
             int foodSlot = -1;
             for (int slot = 0; slot < 9; slot++) {
-                if (mc.player.getInventory().getStack(slot).isFood()) {
+                if (mc.player.getInventory().getStack(slot).get(DataComponentTypes.FOOD) != null) {
                     foodSlot = slot;
                     break;
                 }
             }
             if (foodSlot < 0) return;
-            previousSelectedSlot = mc.player.getInventory().selectedSlot;
+            previousSelectedSlot = mc.player.getInventory().getSelectedSlot();
             previousUsePressed = mc.options.useKey.isPressed();
             autoEatSelectedSlot = foodSlot;
             mc.player.getInventory().selectedSlot = foodSlot;
