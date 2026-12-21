@@ -145,7 +145,7 @@ if downloading_text.count(needle) != 1:
     raise SystemExit("Expected Mixin import exactly once in DownloadingTerrainScreen")
 downloading_text = downloading_text.replace(
     needle,
-    needle + "\\nimport org.spongepowered.asm.mixin.injection.At;\\nimport org.spongepowered.asm.mixin.injection.Inject;",
+    needle + "\nimport org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;",
     1
 )
 old_init = """    @Override
