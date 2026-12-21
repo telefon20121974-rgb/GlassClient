@@ -456,6 +456,100 @@ if text.count(script_load) == 1:
     text = text.replace(script_load, "", 1)
     liquidbounce.write_text(text, encoding="utf-8")
 
+# DeepLearning's PyTorch JNI has no Android ARM build in the selected DJL version.
+# Skip the optional engine on Android/ARM instead of attempting an impossible download.
+deep_learning = root / "src/main/kotlin/net/ccbluex/liquidbounce/deeplearn/DeepLearningEngine.kt"
+deep_text = deep_learning.read_text(encoding="utf-8")
+deep_anchor = """    init {
+        System.setProperty("DJL_CACHE_DIR", djlCacheFolder.absolutePath)
+"""
+deep_replacement = """    private val isAndroidArm = System.getenv("ANDROID_ROOT") != null ||
+        System.getProperty("os.arch", "").lowercase(Locale.ENGLISH).let {
+            it.contains("aarch64") || it.contains("arm64") || it.startsWith("arm")
+        }
+
+    init {
+        if (isAndroidArm) {
+            logger.info("[DeepLearning] Disabled: PyTorch native engine is unavailable on Android ARM.")
+        } else {
+            System.setProperty("DJL_CACHE_DIR", djlCacheFolder.absolutePath)
+"""
+if deep_text.count(deep_anchor) != 1:
+    raise SystemExit("Expected DeepLearningEngine init anchor exactly once")
+deep_text = deep_text.replace(deep_anchor, deep_replacement, 1)
+deep_text = deep_text.replace(
+    """        ModelHolster
+    }
+
+    @JvmStatic
+""",
+    """            ModelHolster
+        }
+    }
+
+    @JvmStatic
+""",
+    1
+)
+deep_text = deep_text.replace(
+    """    suspend fun init(task: Task) {
+        this.task = task
+
+        logger.info("[DeepLearning] Initializing engine...")
+""",
+    """    suspend fun init(task: Task) {
+        this.task = task
+        if (isAndroidArm) {
+            this.task = null
+            return
+        }
+
+        logger.info("[DeepLearning] Initializing engine...")
+""",
+    1
+)
+if "if (isAndroidArm)" not in deep_text or deep_text.count("this.task = null") < 1:
+    raise SystemExit("DeepLearning Android guard was not applied")
+deep_learning.write_text(deep_text, encoding="utf-8")
+
+# Discord IPC requires a desktop Discord named pipe and is unavailable in PojavLauncher.
+rich_presence = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/client/ModuleRichPresence.kt"
+presence_text = rich_presence.read_text(encoding="utf-8")
+presence_anchor = """    private fun connectIpc() {
+        val ipcConfiguration = ipcConfiguration.getNow() ?: return
+"""
+presence_replacement = """    private fun connectIpc() {
+        if (System.getenv("ANDROID_ROOT") != null ||
+            System.getProperty("os.name", "").contains("Android", ignoreCase = true)) {
+            doNotTryToConnect = true
+            return
+        }
+
+        val ipcConfiguration = ipcConfiguration.getNow() ?: return
+"""
+if presence_text.count(presence_anchor) != 1:
+    raise SystemExit("Expected RichPresence connectIpc anchor exactly once")
+rich_presence.write_text(presence_text.replace(presence_anchor, presence_replacement, 1), encoding="utf-8")
+
+# GitHub Actions source archives identify the branch as HEAD; there is no LiquidBounce
+# release API build for this fork, so do not issue a guaranteed-404 update request.
+client_update = root / "src/main/kotlin/net/ccbluex/liquidbounce/api/services/client/ClientUpdate.kt"
+update_text = client_update.read_text(encoding="utf-8")
+update_anchor = """    val update by AsyncLazy {
+        runCatching {
+"""
+update_replacement = """    val update by AsyncLazy {
+        if (LiquidBounce.clientBranch.equals("HEAD", ignoreCase = true)) {
+            logger.info("Skipping upstream update check for this custom build.")
+            return@AsyncLazy null
+        }
+
+        runCatching {
+"""
+if update_text.count(update_anchor) != 1:
+    raise SystemExit("Expected ClientUpdate AsyncLazy anchor exactly once")
+client_update.write_text(update_text.replace(update_anchor, update_replacement, 1), encoding="utf-8")
+
 # The native client has no browser-backed theme runtime. The original Screen mixin
 # still attempted to load and draw that theme on every screen, causing a crash
 # because ThemeManager is intentionally not initialized without MCEF.
