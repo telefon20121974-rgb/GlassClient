@@ -21,6 +21,7 @@ import net.minecraft.text.Text
 class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
     private var category = Category.COMBAT
     private var selectedModule: ClientModule? = null
+    private var categoryModules: List<ClientModule> = modulesFor(category)
     private var moduleScroll = 0
     private var settingScroll = 0
     private var settings: List<Value<*>> = emptyList()
@@ -36,7 +37,7 @@ class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
         context.fill(left, top, left + panelWidth, top + panelHeight, 0xF0141B29.toInt())
         context.fill(left, top, left + panelWidth, top + 42, 0xFF1B2638.toInt())
         context.drawText(textRenderer, Text.literal("LIQUIDBOUNCE  /  NATIVE"), left + 18, top + 15, 0xFFEAF4FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("${ModuleManager.size} modules  •  Right Shift to close"), left + panelWidth - 245, top + 15, 0xFF9FB1C8.toInt(), false)
+        context.drawText(textRenderer, Text.literal("${ModuleManager.size} modules  •  ESC to close"), left + panelWidth - 245, top + 15, 0xFF9FB1C8.toInt(), false)
 
         // Category rail
         context.fill(left + 10, top + 50, left + 130, top + panelHeight - 12, 0xFF101722.toInt())
@@ -50,7 +51,7 @@ class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
         // Module list
         context.fill(left + 140, top + 50, left + 390, top + panelHeight - 12, 0xFF101722.toInt())
         context.drawText(textRenderer, Text.literal(category.choiceName.uppercase()), left + 153, top + 59, 0xFF83C9FF.toInt(), false)
-        val modules = ModuleManager.filter { it.category == category }.sortedBy { it.name }
+        val modules = categoryModules
         val visibleRows = (panelHeight - 100) / rowHeight
         val maxScroll = (modules.size - visibleRows).coerceAtLeast(0)
         moduleScroll = moduleScroll.coerceIn(0, maxScroll)
@@ -100,14 +101,14 @@ class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
                 selectedModule = null
                 settings = emptyList()
                 moduleScroll = 0
+                categoryModules = modulesFor(it)
             }
             return true
         }
 
         if (x in (left + 140)..(left + 390) && y >= top + 78 && y < top + panelHeight - 35) {
             val row = (y - (top + 82)) / rowHeight
-            val module = ModuleManager.filter { it.category == category }.sortedBy { it.name }
-                .drop(moduleScroll).getOrNull(row)
+            val module = categoryModules.drop(moduleScroll).getOrNull(row)
             if (module != null) {
                 if (button == 1) {
                     selectedModule = module
@@ -139,6 +140,8 @@ class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
     }
 
     override fun shouldPause() = false
+
+    private fun modulesFor(category: Category) = ModuleManager.filter { it.category == category }.sortedBy { it.name }
 
     private fun collectSettings(module: ClientModule): List<Value<*>> {
         val result = mutableListOf<Value<*>>()
