@@ -1,4 +1,4 @@
-name: Build LiquidBounce Native
+name: Build ScallyClient
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: liquidbounce-native-${{ github.ref }}
+  group: scallyclient-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -52,16 +52,16 @@ jobs:
           LB_SKIP_BROWSER: 'true'
         run: |
           set +e
-          for attempt in 1 2 3 4; do
-            echo "Gradle build attempt $attempt/4"
+          for attempt in 1 2 3 4 5; do
+            echo "Gradle build attempt $attempt/5"
             ./gradlew build -x test -x detekt --no-daemon
             result=$?
             if [ "$result" -eq 0 ]; then
               exit 0
             fi
-            if [ "$attempt" -lt 4 ]; then
-              echo "Build failed (often transient Maven throttling); retrying after 35 seconds."
-              sleep 35
+            if [ "$attempt" -lt 5 ]; then
+              echo "Build failed (often transient Maven throttling); retrying after 60 seconds with dependency cache."
+              sleep 60
             fi
           done
           exit "$result"
@@ -70,17 +70,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find liquidbounce/build/libs -maxdepth 1 -type f -name 'liquidbounce-*.jar' ! -name '*sources*' -exec cp {} dist/LiquidBounce-Native-1.21.8.jar \;
-          test -s dist/LiquidBounce-Native-1.21.8.jar
-          unzip -t dist/LiquidBounce-Native-1.21.8.jar >/dev/null
-          if unzip -l dist/LiquidBounce-Native-1.21.8.jar | grep -Ei 'browser|cef|mcef|chromium|jcef'; then
+          find liquidbounce/build/libs -maxdepth 1 -type f -name 'liquidbounce-*.jar' ! -name '*sources*' -exec cp {} dist/ScallyClient-1.21.8.jar \;
+          test -s dist/ScallyClient-1.21.8.jar
+          unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
+          if unzip -l dist/ScallyClient-1.21.8.jar | grep -Ei 'browser|cef|mcef|chromium|jcef'; then
             echo "Browser/CEF payload unexpectedly present in distributable JAR."
             exit 1
           fi
-          unzip -l dist/LiquidBounce-Native-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | head -n 5
+          unzip -l dist/ScallyClient-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | head -n 5
       - uses: actions/upload-artifact@v4
         with:
-          name: liquidbounce-native-minecraft-1.21.8
-          path: dist/LiquidBounce-Native-1.21.8.jar
+          name: scallyclient-minecraft-1.21.8
+          path: dist/ScallyClient-1.21.8.jar
           if-no-files-found: error
           retention-days: 14
