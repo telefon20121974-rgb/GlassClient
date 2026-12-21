@@ -84,7 +84,10 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         context.drawText(textRenderer, Text.literal("MODULES"), listStart + 13, top + 76, 0xFF718DA5.toInt(), false)
         val visibleRows = ((h - 120) / rowHeight).coerceAtLeast(1)
         moduleScroll = moduleScroll.coerceIn(0, (categoryModules.size - visibleRows).coerceAtLeast(0))
-        categoryModules.drop(moduleScroll).take(visibleRows).forEachIndexed { index, module ->
+        val moduleEnd = minOf(categoryModules.size, moduleScroll + visibleRows)
+        for (moduleIndex in moduleScroll until moduleEnd) {
+            val module = categoryModules[moduleIndex]
+            val index = moduleIndex - moduleScroll
             val y = top + 96 + index * rowHeight
             val hovered = mouseX in (listStart + 7)..(listEnd - 7) && mouseY in (y - 4)..(y + 20)
             val active = module == selectedModule
@@ -111,7 +114,10 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                 settingsStart + 15, top + 80, if (selected.enabled) 0xFF65E0B0.toInt() else 0xFF899BAE.toInt(), false)
             val rows = ((h - 135) / rowHeight).coerceAtLeast(1)
             settingScroll = settingScroll.coerceIn(0, (settings.size - rows).coerceAtLeast(0))
-            settings.drop(settingScroll).take(rows).forEachIndexed { index, value ->
+            val settingEnd = minOf(settings.size, settingScroll + rows)
+            for (settingIndex in settingScroll until settingEnd) {
+                val value = settings[settingIndex]
+                val index = settingIndex - settingScroll
                 val y = top + 105 + index * rowHeight
                 val hovered = mouseX >= settingsStart + 8 && mouseX < left + w - 18 && mouseY in (y - 5)..(y + 19)
                 if (hovered) fill(context, settingsStart + 8, y - 5, left + w - 18, y + 20, 0x554C789B)
@@ -154,7 +160,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val settingsStart = left + (400 * scale).toInt()
         if (x in listStart..listEnd && y >= top + 92 && y < top + h - 34) {
             val row = (y - (top + 96)) / rowHeight
-            val module = categoryModules.drop(moduleScroll).getOrNull(row)
+            val module = categoryModules.getOrNull(moduleScroll + row)
             if (module != null) {
                 if (button == 1) {
                     selectedModule = module
