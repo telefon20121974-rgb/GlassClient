@@ -204,6 +204,95 @@ replace_once(
     ""
 )
 
+# Move the HTTP progress interceptor out of the removed MCEF package.
+# The progress wrapper only needs OkHttp/Okio and is used by APIs, downloads,
+# marketplace, account services, and the DJL download mixin.
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/api/core/OkHttpProgressInterceptor.kt").write_text("""/*
+ * This file is part of LiquidBounce (https://github.com/CCBlueX/LiquidBounce)
+ *
+ * Copyright (c) 2015 - 2026 CCBlueX
+ *
+ * LiquidBounce is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * LiquidBounce is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with LiquidBounce. If not, see <https://www.gnu.org/licenses/>.
+ */
+package net.ccbluex.liquidbounce.api.core
+
+import okhttp3.Interceptor
+import okhttp3.MediaType
+import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
+
+/** Reports how much of a response body has been read. */
+class OkHttpProgressInterceptor(private val progressListener: ProgressListener) : Interceptor {
+
+    fun interface ProgressListener {
+        fun update(bytesRead: Long, contentLength: Long, done: Boolean)
+    }
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        return response.newBuilder().body(ProgressResponseBody(response.body, progressListener)).build()
+    }
+
+    private class ProgressResponseBody(
+        private val body: ResponseBody,
+        private val progressListener: ProgressListener
+    ) : ResponseBody() {
+
+        private val source by lazy {
+            object : ForwardingSource(body.source()) {
+                private var totalBytesRead = 0L
+
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    val bytesRead = super.read(sink, byteCount)
+                    if (bytesRead != -1L) {
+                        totalBytesRead += bytesRead
+                    }
+                    progressListener.update(totalBytesRead, body.contentLength(), bytesRead == -1L)
+                    return bytesRead
+                }
+            }.buffer()
+        }
+
+        override fun contentType(): MediaType? = body.contentType()
+
+        override fun contentLength() = body.contentLength()
+
+        override fun source(): BufferedSource = source
+    }
+}
+""", encoding="utf-8")
+
+old_import = "net.ccbluex.liquidbounce.mcef.listeners.OkHttpProgressInterceptor"
+new_import = "net.ccbluex.liquidbounce.api.core.OkHttpProgressInterceptor"
+for source_file in root.rglob("*"):
+    if source_file.suffix not in {".kt", ".java"}:
+        continue
+    source_text = source_file.read_text(encoding="utf-8")
+    if old_import in source_text:
+        source_file.write_text(source_text.replace(old_import, new_import), encoding="utf-8")
+
+# This adapter only implements the MCEF download progress interface and is
+# unused after browser dependency startup is removed.
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/MCEFProgressForwarder.kt").write_text(
+    "package net.ccbluex.liquidbounce.integration.task\\n",
+    encoding="utf-8"
+)
+
 # TaskProgressScreen must finish once startup tasks complete; checking the
 # removed browser backend here would initialize CefBrowserBackend and crash.
 replace_once(
