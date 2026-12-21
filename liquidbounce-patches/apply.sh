@@ -39,6 +39,19 @@ for line in [
 
 build.write_text(text, encoding="utf-8")
 
+# HttpClient is shared by non-browser features (e.g. player-head downloads).
+# Keep its OkHttp client setup independent from the removed MCEF FileUtils helper.
+http_client = root / "src/main/kotlin/net/ccbluex/liquidbounce/api/core/HttpClient.kt"
+http_text = http_client.read_text(encoding="utf-8")
+for old in [
+    "import net.ccbluex.liquidbounce.mcef.utils.FileUtils as McefFileUtils\\n",
+    "            McefFileUtils.setOkHttpClient(it)\\n",
+]:
+    if http_text.count(old) != 1:
+        raise SystemExit(f"Expected exactly one MCEF HttpClient reference: {old.strip()}")
+    http_text = http_text.replace(old, "", 1)
+http_client.write_text(http_text, encoding="utf-8")
+
 # Prevent browser/theme startup and background browser initialization.
 liquidbounce = root / "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt"
 text = liquidbounce.read_text(encoding="utf-8")
