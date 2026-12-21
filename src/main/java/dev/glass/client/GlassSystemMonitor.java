@@ -12,6 +12,7 @@ public final class GlassSystemMonitor {
     private static double cpuLoad;
     private static long usedMemory;
     private static long totalMemory;
+    private static String hudText = "CPU --  RAM --/-- MB";
     private static int tickCounter;
 
     private GlassSystemMonitor() {}
@@ -44,6 +45,8 @@ public final class GlassSystemMonitor {
     private static void sampleMemory() {
         totalMemory = memory.getTotal();
         usedMemory = Math.max(0, totalMemory - memory.getAvailable());
+        hudText = String.format(java.util.Locale.ROOT, "CPU %.0f%%  RAM %d/%d MB",
+            cpuLoad * 100.0, usedMemory / (1024L * 1024L), totalMemory / (1024L * 1024L));
     }
 
     public static double getCpuPercent() { return cpuLoad * 100.0; }
