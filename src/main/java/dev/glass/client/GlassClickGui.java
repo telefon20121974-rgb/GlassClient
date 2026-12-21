@@ -22,6 +22,7 @@ public final class GlassClickGui extends Screen {
     private int scroll;
     private int panelX, panelY, panelW, panelH, sidebarW;
     private int contentX, contentRight, listTop, listBottom, cardW, cols;
+    private String profileMessage = "DEFAULT PROFILE";
     private float phase;
 
     public GlassClickGui() {
@@ -162,8 +163,13 @@ public final class GlassClickGui extends Screen {
         int y = panelY + panelH - 34;
         int x = contentX;
         ctx.fill(x, y - 8, contentRight, y - 7, 0x287DC3D8);
-        ctx.drawTextWithShadow(textRenderer, "GLASS SURFACE  •  SOFT REFLECTIONS  •  LIVE CONTROLS",
-            x, y, 0xFF6F91A5);
+        ctx.drawTextWithShadow(textRenderer, profileMessage, x, y, 0xFF6F91A5);
+        if (contentRight - x >= 300) {
+            GlassVisuals.panel(ctx, contentRight - 172, y - 5, 76, 22, 8, false, false, phase);
+            GlassVisuals.panel(ctx, contentRight - 88, y - 5, 76, 22, 8, false, false, phase);
+            ctx.drawTextWithShadow(textRenderer, "SAVE", contentRight - 149, y + 2, 0xFFBDEEFF);
+            ctx.drawTextWithShadow(textRenderer, "LOAD", contentRight - 65, y + 2, 0xFFBDEEFF);
+        }
         ctx.drawTextWithShadow(textRenderer, "ESC", panelX + panelW - 48, y, 0xFFB5D9E8);
     }
 
@@ -222,6 +228,20 @@ public final class GlassClickGui extends Screen {
         searchFocused = inside(mouseX, mouseY, contentX, searchY,
             Math.max(110, contentRight - contentX), 30);
         if (searchFocused) return true;
+
+        int footerY = panelY + panelH - 34;
+        if (contentRight - contentX >= 300 && mouseY >= footerY - 5 && mouseY < footerY + 17) {
+            if (inside(mouseX, mouseY, contentRight - 172, footerY - 5, 76, 22)) {
+                profileMessage = GlassConfig.saveProfile("default")
+                    ? "PROFILE SAVED" : "SAVE FAILED";
+                return true;
+            }
+            if (inside(mouseX, mouseY, contentRight - 88, footerY - 5, 76, 22)) {
+                profileMessage = GlassConfig.loadProfile("default")
+                    ? "PROFILE LOADED" : "NO SAVED PROFILE";
+                return true;
+            }
+        }
 
         int y = panelY + 112;
         for (String category : CATEGORIES) {
