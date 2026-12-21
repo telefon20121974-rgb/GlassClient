@@ -51,11 +51,11 @@ public final class GlassPerformance {
     public static void tick(MinecraftClient mc) {
         if (enabled && mc != null && mc.options != null) {
             // Keep the selected low-load profile in place if another screen or mod changes it.
-            if (mc.options.getViewDistance().getValue() > 8) mc.options.getViewDistance().setValue(8);
-            if (mc.options.getSimulationDistance().getValue() > 5) mc.options.getSimulationDistance().setValue(5);
+            if (mc.options.getViewDistance().getValue() > 6) mc.options.getViewDistance().setValue(6);
+            if (mc.options.getSimulationDistance().getValue() > 4) mc.options.getSimulationDistance().setValue(4);
             if (mc.options.getBiomeBlendRadius().getValue() > 0) mc.options.getBiomeBlendRadius().setValue(0);
-            if (mc.options.getEntityDistanceScaling().getValue() > 0.75) {
-                mc.options.getEntityDistanceScaling().setValue(0.75);
+            if (mc.options.getEntityDistanceScaling().getValue() > 0.5) {
+                mc.options.getEntityDistanceScaling().setValue(0.5);
             }
         }
     }
@@ -78,10 +78,10 @@ public final class GlassPerformance {
     }
 
     private static void apply(MinecraftClient mc) {
-        mc.options.getViewDistance().setValue(Math.min(originalViewDistance, 8));
-        mc.options.getSimulationDistance().setValue(Math.min(originalSimulationDistance, 5));
+        mc.options.getViewDistance().setValue(Math.min(originalViewDistance, 6));
+        mc.options.getSimulationDistance().setValue(Math.min(originalSimulationDistance, 4));
         mc.options.getBiomeBlendRadius().setValue(0);
-        mc.options.getEntityDistanceScaling().setValue(Math.min(originalEntityDistance, 0.75));
+        mc.options.getEntityDistanceScaling().setValue(Math.min(originalEntityDistance, 0.5));
         mc.options.getEnableVsync().setValue(false);
         mc.options.getMaxFps().setValue(Math.max(originalMaxFps, 260));
         mc.options.getEntityShadows().setValue(false);
