@@ -1,6 +1,6 @@
 name: Build ScallyClient
 # Rebuild after browser payload filtering and native GUI render optimization
-# Also validate the ChestStealer initialization-cycle fix.
+# Also validate native theme and screen mixin compatibility fixes.
 
 on:
   push:
