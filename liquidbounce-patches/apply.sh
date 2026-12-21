@@ -400,7 +400,7 @@ module_hud_text = module_hud.read_text(encoding="utf-8")
 if "BrowserBackendManager" in module_hud_text or "BrowserReadyEvent" in module_hud_text:
     raise SystemExit("ModuleHud still references the removed browser runtime")
 client_command_text = (root / client_command_path).read_text(encoding="utf-8")
-for disabled_command in ["CommandClientBrowserSubcommand", "CommandClientIntegrationSubcommand", "CommandClientThemeSubcommand"]:
+for disabled_command in ["CommandClientIntegrationSubcommand", "CommandClientThemeSubcommand"]:
     if disabled_command in client_command_text:
         raise SystemExit(f"Browser-only command still registered: {disabled_command}")
 
@@ -444,6 +444,8 @@ browser_registration = '            .subcommand(CommandClientBrowserSubcommand.b
 if client_text.count(browser_registration) != 1:
     raise SystemExit("Expected exactly one browser command registration")
 client_command.write_text(client_text.replace(browser_registration, "", 1), encoding="utf-8")
+if "CommandClientBrowserSubcommand" in client_command.read_text(encoding="utf-8"):
+    raise SystemExit("Browser command still registered after patch")
 
 command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClientBrowserSubcommand.kt"
 command.write_text("package net.ccbluex.liquidbounce.features.command.commands.client.client\n", encoding="utf-8")
