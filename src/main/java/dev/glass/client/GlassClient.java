@@ -91,9 +91,15 @@ public final class GlassClient implements ClientModInitializer {
             if (enabled("Armor HUD")) {
                 int ax = mc.getWindow().getScaledWidth() / 2 - 72;
                 int ay = mc.getWindow().getScaledHeight() - 42;
-                for (int slot = 3; slot >= 0; slot--) {
-                    ItemStack armor = mc.player.getInventory().getArmorStack(slot);
-                    context.drawItem(armor, ax, ay);
+                net.minecraft.entity.EquipmentSlot[] armorSlots = {
+                    net.minecraft.entity.EquipmentSlot.HEAD,
+                    net.minecraft.entity.EquipmentSlot.CHEST,
+                    net.minecraft.entity.EquipmentSlot.LEGS,
+                    net.minecraft.entity.EquipmentSlot.FEET
+                };
+                for (net.minecraft.entity.EquipmentSlot armorSlot : armorSlots) {
+                    ItemStack armor = mc.player.getEquippedStack(armorSlot);
+                    if (!armor.isEmpty()) context.drawItem(armor, ax, ay);
                     ax += 18;
                 }
             }
