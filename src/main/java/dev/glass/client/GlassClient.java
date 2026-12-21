@@ -34,7 +34,7 @@ public final class GlassClient implements ClientModInitializer {
         for (String name : new String[] {
             "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
             "Velocity", "Attack Aura", "Target HUD", "Keybinds", "Staff Alert",
-            "Coordinates", "FPS", "Ping", "Armor HUD"
+            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine"
         }) MODULES.put(name, false);
         MODULES.put("HUD", true);
         MODULES.put("Keybinds", true);
@@ -43,6 +43,7 @@ public final class GlassClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         GlassConfig.load();
+        ScriptManager.loadAll();
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
             KeyBinding.MISC_CATEGORY
@@ -141,6 +142,7 @@ public final class GlassClient implements ClientModInitializer {
         updateVelocity(mc);
         updatePotion(mc);
         updateStaffAlerts(mc);
+        if (enabled("Script Engine")) ScriptManager.tick();
     }
 
     private static void updateBrightness(MinecraftClient mc) {
