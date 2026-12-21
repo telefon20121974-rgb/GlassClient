@@ -180,7 +180,7 @@ public final class GlassClickGui extends Screen {
             boolean inCategory = switch (selected) {
                 case "Combat" -> List.of("Attack Aura", "Velocity", "Target HUD").contains(name);
                 case "Movement" -> List.of("Auto Sprint").contains(name);
-                case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD").contains(name);
+                case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD", "System HUD", "Session Stats").contains(name);
                 case "Player" -> List.of("Auto Totem", "Auto Eat").contains(name);
                 default -> List.of("Keybinds", "Staff Alert").contains(name);
             };
@@ -210,6 +210,8 @@ public final class GlassClickGui extends Screen {
             case "FPS" -> "Display current frame rate";
             case "Ping" -> "Display server latency";
             case "Armor HUD" -> "Show equipped armor items";
+            case "System HUD" -> "Show CPU and memory usage";
+            case "Session Stats" -> "Show saved session kills and deaths";
             case "Attack Aura" -> "Automatic nearby-target attack";
             case "Target HUD" -> "Show current target status";
             case "Keybinds" -> "Show client hotkeys";
