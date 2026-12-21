@@ -86,6 +86,61 @@ for block in blocks:
     text = text.replace(block, "", 1)
 liquidbounce.write_text(text, encoding="utf-8")
 
+
+# The native client has no browser-backed theme runtime. The original Screen mixin
+# still attempted to load and draw that theme on every screen, causing a crash
+# because ThemeManager is intentionally not initialized without MCEF.
+mixin_screen = root / "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/gui/MixinScreen.java"
+mixin_text = mixin_screen.read_text(encoding="utf-8")
+for old in [
+    "import net.ccbluex.liquidbounce.integration.theme.ThemeManager;\\n",
+    """    @Inject(method = "init(Lnet/minecraft/client/MinecraftClient;II)V", at = @At("TAIL"))
+    private void objInit(CallbackInfo ci) {
+        if (!LiquidBounce.INSTANCE.isInitialized()) {
+            return;
+        }
+
+        ThemeManager.INSTANCE.loadBackground();
+    }
+
+""",
+    """    @Inject(method = "init()V", at = @At("TAIL"))
+    protected void init(CallbackInfo ci) {
+        if (!LiquidBounce.INSTANCE.isInitialized()) {
+            return;
+        }
+
+        ThemeManager.INSTANCE.loadBackground();
+    }
+
+""",
+    """    @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
+    private void renderBackgroundTexture(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (this.client != null && this.client.world == null && !HideAppearance.INSTANCE.isHidingNow()) {
+            if (!LiquidBounce.INSTANCE.isInitialized()) {
+                return;
+            }
+
+            if (ThemeManager.INSTANCE.drawBackground(context, width, height, mouseX, mouseY, delta)) {
+                ci.cancel();
+            }
+        }
+    }
+
+"""
+]:
+    if mixin_text.count(old) != 1:
+        raise SystemExit("Expected exactly one browser-theme hook in MixinScreen: " + old[:90].replace("\\n", " "))
+    mixin_text = mixin_text.replace(old, "", 1)
+mixin_screen.write_text(mixin_text, encoding="utf-8")
+
+# The theme reloader is also browser-theme-only; do not register it in native mode.
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
+    "                resourceManager.registerReloader(ThemeManager.reloader)\\n",
+    ""
+)
+
 # Remove browser-only command registration and leave a package-only source file.
 client_command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
 client_text = client_command.read_text(encoding="utf-8")
