@@ -29,12 +29,16 @@ public final class GlassClient implements ClientModInitializer {
     private static double oldGamma = 1.0;
     private static boolean gammaSaved = false;
     private static int staffAlertCooldown = 0;
+    private static boolean autoEatActive = false;
+    private static boolean previousUsePressed = false;
+    private static int previousSelectedSlot = -1;
+    private static int autoEatSelectedSlot = -1;
 
     static {
         for (String name : new String[] {
             "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
             "Velocity", "Attack Aura", "Target HUD", "Keybinds", "Staff Alert",
-            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine"
+            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine", "Auto Eat"
         }) MODULES.put(name, false);
         MODULES.put("HUD", true);
         MODULES.put("Keybinds", true);
@@ -138,6 +142,7 @@ public final class GlassClient implements ClientModInitializer {
         updateBrightness(mc);
         updateEsp(mc);
         updateTotem(mc);
+        updateAutoEat(mc);
         updateAura(mc);
         updateVelocity(mc);
         updatePotion(mc);
@@ -211,6 +216,47 @@ public final class GlassClient implements ClientModInitializer {
             var v = mc.player.getVelocity();
             mc.player.setVelocity(v.multiply(0.35, 1.0, 0.35));
         }
+    }
+
+
+    private static void updateAutoEat(MinecraftClient mc) {
+        if (!enabled("Auto Eat") || mc.player == null) {
+            stopAutoEat(mc);
+            return;
+        }
+        if (mc.player.getHungerManager().getFoodLevel() > 16) {
+            stopAutoEat(mc);
+            return;
+        }
+        if (!autoEatActive) {
+            if (mc.player.isUsingItem()) return;
+            int foodSlot = -1;
+            for (int slot = 0; slot < 9; slot++) {
+                if (mc.player.getInventory().getStack(slot).isFood()) {
+                    foodSlot = slot;
+                    break;
+                }
+            }
+            if (foodSlot < 0) return;
+            previousSelectedSlot = mc.player.getInventory().selectedSlot;
+            previousUsePressed = mc.options.useKey.isPressed();
+            autoEatSelectedSlot = foodSlot;
+            mc.player.getInventory().selectedSlot = foodSlot;
+            autoEatActive = true;
+        }
+        mc.options.useKey.setPressed(true);
+    }
+
+    private static void stopAutoEat(MinecraftClient mc) {
+        if (!autoEatActive) return;
+        mc.options.useKey.setPressed(previousUsePressed);
+        if (mc.player != null && previousSelectedSlot >= 0 &&
+            mc.player.getInventory().selectedSlot == autoEatSelectedSlot) {
+            mc.player.getInventory().selectedSlot = previousSelectedSlot;
+        }
+        autoEatActive = false;
+        previousSelectedSlot = -1;
+        autoEatSelectedSlot = -1;
     }
 
     private static void updatePotion(MinecraftClient mc) {
