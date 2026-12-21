@@ -85,10 +85,6 @@ for old, new in [
     if metadata_text.count(old) != 1:
         raise SystemExit(f"Expected exactly one metadata template field: {old[:50]}")
     metadata_text = metadata_text.replace(old, new, 1)
-authors_pattern = r'"authors"\\s*:\\s*\\[\\s*"CCBlueX"\\s*\\]'
-metadata_text, authors_count = re.subn(authors_pattern, '"authors": [\\n    "ScallyClient Team"\\n  ]', metadata_text)
-if authors_count != 1:
-    raise SystemExit(f"Expected exactly one authors field, got {authors_count}")
 metadata_path.write_text(metadata_text, encoding="utf-8")
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
