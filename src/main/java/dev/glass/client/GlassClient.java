@@ -19,6 +19,8 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -37,12 +39,16 @@ public final class GlassClient implements ClientModInitializer {
     private static int previousSelectedSlot = -1;
     private static int autoEatSelectedSlot = -1;
     private static boolean scriptEngineWasEnabled = false;
+    private static int entityRefreshTicks;
+    private static int auraRefreshTicks;
+    private static int staffCheckTicks;
+    private static final List<Entity> entitySnapshot = new ArrayList<>();
 
     static {
         for (String name : new String[] {
             "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
             "Velocity", "Attack Aura", "Target HUD", "Keybinds", "Staff Alert",
-            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine", "Auto Eat", "System HUD", "Session Stats"
+            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine", "Auto Eat", "System HUD", "Session Stats", "Performance Mode"
         }) MODULES.put(name, false);
         MODULES.put("HUD", true);
         MODULES.put("Keybinds", true);
@@ -166,15 +172,34 @@ public final class GlassClient implements ClientModInitializer {
             currentTarget = null;
             return;
         }
+        if (enabled("Performance Mode") != GlassPerformance.isEnabled()) {
+            GlassPerformance.setEnabled(enabled("Performance Mode"));
+        }
+        GlassPerformance.tick(mc);
         if (enabled("Auto Sprint")) mc.player.setSprinting(mc.player.forwardSpeed > 0.0F);
         updateBrightness(mc);
-        updateEsp(mc);
+        if (++entityRefreshTicks >= (GlassPerformance.isEnabled() ? 6 : 3)) {
+            entityRefreshTicks = 0;
+            entitySnapshot.clear();
+            for (Entity entity : mc.world.getEntities()) entitySnapshot.add(entity);
+        }
+        if (enabled("ESP") || enabled("Attack Aura")) {
+            updateEsp(mc, entitySnapshot);
+            if (++auraRefreshTicks >= (GlassPerformance.isEnabled() ? 3 : 1)) {
+                auraRefreshTicks = 0;
+                updateAura(mc, entitySnapshot);
+            }
+        } else {
+            currentTarget = null;
+        }
         updateTotem(mc);
         updateAutoEat(mc);
-        updateAura(mc);
         updateVelocity(mc);
         updatePotion(mc);
-        updateStaffAlerts(mc);
+        if (++staffCheckTicks >= 20) {
+            staffCheckTicks = 0;
+            updateStaffAlerts(mc);
+        }
         GlassStats.tick(mc);
         GlassSystemMonitor.tick();
         boolean scriptsEnabled = enabled("Script Engine");
@@ -198,7 +223,7 @@ public final class GlassClient implements ClientModInitializer {
     }
 
     private static void updateEsp(MinecraftClient mc) {
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : entities) {
             if (entity instanceof PlayerEntity player && player != mc.player)
                 entity.setGlowing(enabled("ESP"));
         }
@@ -221,7 +246,7 @@ public final class GlassClient implements ClientModInitializer {
         return index;
     }
 
-    private static void updateAura(MinecraftClient mc) {
+    private static void updateAura(MinecraftClient mc, List<Entity> entities) {
         if (!enabled("Attack Aura")) {
             currentTarget = null;
             return;
