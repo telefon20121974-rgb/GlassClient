@@ -222,7 +222,7 @@ public final class GlassClient implements ClientModInitializer {
         }
     }
 
-    private static void updateEsp(MinecraftClient mc) {
+    private static void updateEsp(MinecraftClient mc, List<Entity> entities) {
         for (Entity entity : entities) {
             if (entity instanceof PlayerEntity player && player != mc.player)
                 entity.setGlowing(enabled("ESP"));
@@ -253,7 +253,7 @@ public final class GlassClient implements ClientModInitializer {
         }
         LivingEntity best = null;
         double bestDistance = 4.2;
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : entities) {
             if (!(entity instanceof LivingEntity living) || entity == mc.player ||
                 !living.isAlive() || living.isRemoved()) continue;
             if (living instanceof PlayerEntity p && (p.isSpectator() || p.isCreative())) continue;
