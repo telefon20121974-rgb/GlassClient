@@ -1,5 +1,5 @@
 /*
- * LiquidBounce Native UI customization.
+ * ScallyClient native UI customization.
  * Based on LiquidBounce 0.35.2; distributed under GPL-3.0-or-later.
  */
 package net.ccbluex.liquidbounce.features.module.modules.render
@@ -18,7 +18,7 @@ import net.minecraft.text.Text
  * Lightweight in-game ClickGUI. It reads the live ModuleManager, so the complete
  * original module registry remains available without a browser runtime.
  */
-class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
+class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var category = Category.COMBAT
     private var selectedModule: ClientModule? = null
     private var categoryModules: List<ClientModule> = modulesFor(category)
@@ -36,7 +36,7 @@ class NativeClickGuiScreen : Screen(Text.literal("LiquidBounce")) {
         context.fill(0, 0, width, height, 0x99030910.toInt())
         context.fill(left, top, left + panelWidth, top + panelHeight, 0xF0141B29.toInt())
         context.fill(left, top, left + panelWidth, top + 42, 0xFF1B2638.toInt())
-        context.drawText(textRenderer, Text.literal("LIQUIDBOUNCE  /  NATIVE"), left + 18, top + 15, 0xFFEAF4FF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("SCALLYCLIENT  /  NATIVE"), left + 18, top + 15, 0xFFEAF4FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("${ModuleManager.size} modules  •  ESC to close"), left + panelWidth - 245, top + 15, 0xFF9FB1C8.toInt(), false)
 
         // Category rail
