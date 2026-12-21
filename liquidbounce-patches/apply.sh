@@ -44,6 +44,18 @@ if start < 0 or end < 0:
 text = text[:start] + "// Native ClickGUI: browser theme bundling intentionally removed.\n\n" + text[end:]
 
 text = text.replace('tasks.named("sourcesJar") {\n    dependsOn("bundleTheme")\n}\n\n', "")
+text += """
+// Strip browser-only implementation classes from the distributable JAR.
+tasks.named<Jar>("jar") {
+    exclude("net/ccbluex/liquidbounce/integration/backend/**")
+    exclude("net/ccbluex/liquidbounce/integration/BrowserScreen*")
+    exclude("net/ccbluex/liquidbounce/integration/theme/**")
+    exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/features/BrowserFunctions*")
+    exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/client/MarketplaceFunctions*")
+    exclude("net/ccbluex/liquidbounce/integration/task/MCEFProgressForwarder*")
+    exclude("net/ccbluex/liquidbounce/utils/client/error/errors/JcefIsntCompatible*")
+}
+"""
 build.write_text(text, encoding="utf-8")
 
 # Prevent browser/theme startup and background browser initialization.
