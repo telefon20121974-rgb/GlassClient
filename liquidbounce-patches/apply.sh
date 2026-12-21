@@ -98,7 +98,7 @@ if not cef_sources:
     raise SystemExit("Expected CEF backend Kotlin sources")
 for cef_source in cef_sources:
     cef_source.write_text(
-        "package net.ccbluex.liquidbounce.integration.backend.backends.cef\\n",
+        "package net.ccbluex.liquidbounce.integration.backend.backends.cef\n",
         encoding="utf-8"
     )
 
