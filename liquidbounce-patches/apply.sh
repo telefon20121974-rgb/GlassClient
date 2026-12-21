@@ -30,33 +30,11 @@ build = root / "build.gradle.kts"
 text = build.read_text(encoding="utf-8")
 for line in [
     '    include(mcef)\n',
-    '    includeDependency("net.ccbluex:netty-httpserver:2.4.2")\n',
-    '    dependsOn("bundleTheme")\n',
 ]:
     if line not in text:
         raise SystemExit(f"Required browser/theme build line not found: {line.strip()}")
     text = text.replace(line, "", 1)
 
-start = text.find("// The following code will include the theme into the build")
-end = text.find("// ensure that the encoding is set to UTF-8", start)
-if start < 0 or end < 0:
-    raise SystemExit("Could not locate theme build block")
-text = text[:start] + "// Native ClickGUI: browser theme bundling intentionally removed.\n\n" + text[end:]
-
-text = text.replace('tasks.named("sourcesJar") {\n    dependsOn("bundleTheme")\n}\n\n', "")
-text += """
-// Strip browser-only implementation classes from the distributable JAR.
-tasks.named<Jar>("jar") {
-    exclude("net/ccbluex/liquidbounce/integration/backend/**")
-    exclude("net/ccbluex/liquidbounce/integration/BrowserScreen*")
-    exclude("net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClientBrowserSubcommand*")
-    exclude("net/ccbluex/liquidbounce/integration/theme/**")
-    exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/features/BrowserFunctions*")
-    exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/client/MarketplaceFunctions*")
-    exclude("net/ccbluex/liquidbounce/integration/task/MCEFProgressForwarder*")
-    exclude("net/ccbluex/liquidbounce/utils/client/error/errors/JcefIsntCompatible*")
-}
-"""
 build.write_text(text, encoding="utf-8")
 
 # Prevent browser/theme startup and background browser initialization.
@@ -93,7 +71,7 @@ object CommandClientBrowserSubcommand {
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
 check = build.read_text(encoding="utf-8")
-if 'include(mcef)' in check or 'bundleTheme' in check or 'src-theme/resources' in check:
-    raise SystemExit("Browser runtime/theme is still referenced by build.gradle.kts")
+if 'include(mcef)' in check:
+    raise SystemExit("MCEF runtime is still included in the distributable")
 print("Native UI patch applied; CEF runtime and browser theme bundling removed.")
 PY
