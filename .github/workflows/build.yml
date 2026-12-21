@@ -26,6 +26,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: glass-client-minecraft-1.21.8
-          path: build/libs/glass-client-0.1.0.jar
+          path: build/libs/glass-client-*.jar
           if-no-files-found: error
           retention-days: 14
