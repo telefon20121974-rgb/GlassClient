@@ -184,7 +184,8 @@ public final class GlassClickGui extends Screen {
                 case "Movement" -> List.of("Auto Sprint").contains(name);
                 case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD", "System HUD", "Session Stats").contains(name);
                 case "Player" -> List.of("Auto Totem", "Auto Eat").contains(name);
-                default -> List.of("Keybinds", "Staff Alert").contains(name);
+                case "Misc" -> List.of("Keybinds", "Staff Alert", "Script Engine", "Performance Mode").contains(name);
+                default -> false;
             };
             if (inCategory && (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query)
                 || descriptionFor(name).toLowerCase(Locale.ROOT).contains(query))) result.add(name);
