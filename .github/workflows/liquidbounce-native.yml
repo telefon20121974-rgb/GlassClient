@@ -50,7 +50,21 @@ jobs:
         env:
           CI: true
           LB_SKIP_BROWSER: 'true'
-        run: ./gradlew build -x test -x detekt --no-daemon
+        run: |
+          set +e
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            ./gradlew build -x test -x detekt --no-daemon
+            result=$?
+            if [ "$result" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Build failed (often transient Maven throttling); retrying after 35 seconds."
+              sleep 35
+            fi
+          done
+          exit "$result"
 
       - name: Verify and upload JAR
         run: |
