@@ -93,10 +93,13 @@ jobs:
           PY
           # Strip browser/CEF implementation classes and resources from the final remapped archive.
           python3 - <<'PY'
+          import re
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
           jar = Path("dist/ScallyClient-1.21.8.jar")
-          forbidden = ("browser", "cef", "mcef", "chromium", "jcef")
+          # Match complete path/name components only. A raw substring check for
+          # "cef" also matches the legitimate class name "ReplaceFriendNames".
+          forbidden_pattern = re.compile(r"(^|[/._-])(browser|cef|mcef|chromium|jcef)([/._-]|$)")
           temporary = jar.with_suffix(".filtered.jar")
           removed = []
           with ZipFile(jar, "r") as source, ZipFile(temporary, "w", ZIP_DEFLATED) as target:
@@ -105,7 +108,7 @@ jobs:
                   # Keep lightweight event API classes referenced by LiquidBounce core.
                   # Browser implementation payload is still excluded.
                   is_core_event = name.startswith("net/ccbluex/liquidbounce/event/events/")
-                  if any(token in name for token in forbidden) and not is_core_event:
+                  if forbidden_pattern.search(name) and not is_core_event:
                       removed.append(item.filename)
                       continue
                   target.writestr(item, source.read(item.filename))
@@ -114,13 +117,14 @@ jobs:
           PY
           unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
           python3 - <<'PY'
+          import re
           from zipfile import ZipFile
           jar = "dist/ScallyClient-1.21.8.jar"
-          forbidden = ("browser", "cef", "mcef", "chromium", "jcef")
+          forbidden_pattern = re.compile(r"(^|[/._-])(browser|cef|mcef|chromium|jcef)([/._-]|$)")
           with ZipFile(jar) as archive:
               unexpected = [
                   name for name in archive.namelist()
-                  if any(token in name.lower() for token in forbidden)
+                  if forbidden_pattern.search(name.lower())
                   and not name.lower().startswith("net/ccbluex/liquidbounce/event/events/")
               ]
           if unexpected:
