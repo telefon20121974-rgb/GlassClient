@@ -57,17 +57,16 @@ for block in blocks:
     text = text.replace(block, "", 1)
 liquidbounce.write_text(text, encoding="utf-8")
 
-# Remove the user-facing browser command; it has no purpose in the native build.
+# Remove browser-only command registration and leave a package-only source file.
+client_command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
+client_text = client_command.read_text(encoding="utf-8")
+browser_registration = '            .subcommand(CommandClientBrowserSubcommand.browserCommand())\n'
+if client_text.count(browser_registration) != 1:
+    raise SystemExit("Expected exactly one browser command registration")
+client_command.write_text(client_text.replace(browser_registration, "", 1), encoding="utf-8")
+
 command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClientBrowserSubcommand.kt"
-command.write_text("""package net.ccbluex.liquidbounce.features.command.commands.client.client
-
-import net.ccbluex.liquidbounce.features.command.brigadier.CmdLiteralScope
-
-/** Browser command intentionally disabled in the native-only build. */
-object CommandClientBrowserSubcommand {
-    fun CmdLiteralScope.browser() = Unit
-}
-""", encoding="utf-8")
+command.write_text("package net.ccbluex.liquidbounce.features.command.commands.client.client\\n", encoding="utf-8")
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
 check = build.read_text(encoding="utf-8")
