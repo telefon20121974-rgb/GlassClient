@@ -70,17 +70,22 @@ command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/comm
 command.write_text("package net.ccbluex.liquidbounce.features.command.commands.client.client\n", encoding="utf-8")
 
 # Apply visible ScallyClient branding without changing the internal mod id.
-# The id remains "liquidbounce" because mixins/configuration may depend on it.
-import json
+# fabric.mod.json is a Gradle template containing unexpanded $placeholders,
+# so it is not valid JSON until processResources expands them. Patch text safely.
 metadata_files = list((root / "src/main/resources").rglob("fabric.mod.json"))
 if len(metadata_files) != 1:
     raise SystemExit(f"Expected exactly one fabric.mod.json under src/main/resources, got {len(metadata_files)}")
 metadata_path = metadata_files[0]
-metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-metadata["name"] = "ScallyClient"
-metadata["description"] = "ScallyClient — native Minecraft client with an integrated ClickGUI."
-metadata["authors"] = ["ScallyClient Team"]
-metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+metadata_text = metadata_path.read_text(encoding="utf-8")
+for old, new in [
+    ('"name": "LiquidBounce"', '"name": "ScallyClient"'),
+    ('"description": "A free mixin-based injection hacked-client for Minecraft using the Fabric modding toolchain."', '"description": "ScallyClient — native Minecraft client with an integrated ClickGUI."'),
+    ('"authors": [\\n    "CCBlueX"\\n  ]', '"authors": [\\n    "ScallyClient Team"\\n  ]'),
+]:
+    if metadata_text.count(old) != 1:
+        raise SystemExit(f"Expected exactly one metadata template field: {old[:50]}")
+    metadata_text = metadata_text.replace(old, new, 1)
+metadata_path.write_text(metadata_text, encoding="utf-8")
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
 check = build.read_text(encoding="utf-8")
