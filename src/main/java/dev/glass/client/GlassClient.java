@@ -28,6 +28,7 @@ public final class GlassClient implements ClientModInitializer {
     public static LivingEntity currentTarget;
     public static KeyBinding clickGuiKey;
     public static KeyBinding toggleHudKey;
+    public static KeyBinding statsKey;
     private static double oldGamma = 1.0;
     private static boolean gammaSaved = false;
     private static int staffAlertCooldown = 0;
@@ -59,6 +60,10 @@ public final class GlassClient implements ClientModInitializer {
         ));
         toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H,
+            KeyBinding.MISC_CATEGORY
+        ));
+        statsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.glassclient.stats", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8,
             KeyBinding.MISC_CATEGORY
         ));
 
@@ -155,6 +160,7 @@ public final class GlassClient implements ClientModInitializer {
     private void onTick(MinecraftClient mc) {
         while (clickGuiKey.wasPressed()) mc.setScreen(new GlassClickGui());
         while (toggleHudKey.wasPressed()) toggle("HUD");
+        while (statsKey.wasPressed()) mc.setScreen(new GlassStatsScreen());
         if (mc.player == null || mc.world == null) {
             stopAutoEat(mc);
             currentTarget = null;
