@@ -31,6 +31,7 @@ public final class GlassClient implements ClientModInitializer {
     public static KeyBinding clickGuiKey;
     public static KeyBinding toggleHudKey;
     public static KeyBinding statsKey;
+    public static KeyBinding performanceKey;
     private static double oldGamma = 1.0;
     private static boolean gammaSaved = false;
     private static int staffAlertCooldown = 0;
@@ -74,6 +75,10 @@ public final class GlassClient implements ClientModInitializer {
         ));
         statsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.stats", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8,
+            KeyBinding.MISC_CATEGORY
+        ));
+        performanceKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.glassclient.performance", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F7,
             KeyBinding.MISC_CATEGORY
         ));
 
@@ -167,6 +172,7 @@ public final class GlassClient implements ClientModInitializer {
         while (clickGuiKey.wasPressed()) mc.setScreen(new GlassClickGui());
         while (toggleHudKey.wasPressed()) toggle("HUD");
         while (statsKey.wasPressed()) mc.setScreen(new GlassStatsScreen());
+        while (performanceKey.wasPressed()) toggle("Performance Mode");
         if (enabled("Performance Mode") != GlassPerformance.isEnabled()) {
             GlassPerformance.setEnabled(enabled("Performance Mode"));
         }
