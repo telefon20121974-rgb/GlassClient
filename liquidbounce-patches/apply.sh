@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Native ScallyClient compatibility patch set for LiquidBounce 0.35.2.
 set -euo pipefail
 ROOT="${1:?pass LiquidBounce checkout directory}"
 python3 - "$ROOT" <<'PY'
