@@ -63,7 +63,6 @@ public final class GlassClient implements ClientModInitializer {
     public void onInitializeClient() {
         GlassConfig.load();
         GlassStats.initialize();
-        GlassSystemMonitor.initialize();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GlassStats.close());
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
@@ -213,7 +212,10 @@ public final class GlassClient implements ClientModInitializer {
             updateStaffAlerts(mc);
         }
         GlassStats.tick(mc);
-        if (enabled("System HUD")) GlassSystemMonitor.tick();
+        if (enabled("System HUD")) {
+            if (!GlassSystemMonitor.isInitialized()) GlassSystemMonitor.initialize();
+            GlassSystemMonitor.tick();
+        }
         boolean scriptsEnabled = enabled("Script Engine");
         if (scriptsEnabled && !scriptEngineWasEnabled) ScriptManager.loadAll();
         else if (!scriptsEnabled && scriptEngineWasEnabled) ScriptManager.unloadAll();
