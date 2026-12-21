@@ -10,6 +10,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Persistent per-session statistics stored in a small local SQLite database. */
 public final class GlassStats {
@@ -85,6 +87,28 @@ public final class GlassStats {
     public static long getPlaytimeSeconds() {
         return Math.max(0, (System.currentTimeMillis() - startedAt) / 1000L);
     }
+
+    public static List<SessionSummary> getRecentSessions() {
+        List<SessionSummary> sessions = new ArrayList<>();
+        if (connection != null) {
+            try (Statement statement = connection.createStatement();
+                 ResultSet result = statement.executeQuery(
+                     "SELECT started_at, playtime_seconds, kills, deaths FROM sessions ORDER BY id DESC LIMIT 8")) {
+                while (result.next()) {
+                    sessions.add(new SessionSummary(result.getLong(1), result.getLong(2),
+                        result.getInt(3), result.getInt(4)));
+                }
+            } catch (Exception exception) {
+                System.err.println("[Glass Client] Could not read session history: " + exception.getMessage());
+            }
+        }
+        if (sessions.isEmpty()) {
+            sessions.add(new SessionSummary(startedAt, getPlaytimeSeconds(), kills, deaths));
+        }
+        return sessions;
+    }
+
+    public record SessionSummary(long startedAt, long playtimeSeconds, int kills, int deaths) {}
 
     private static void persist(boolean ending) {
         if (connection == null || sessionId < 0) return;
