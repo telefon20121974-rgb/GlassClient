@@ -93,7 +93,7 @@ liquidbounce.write_text(text, encoding="utf-8")
 mixin_screen = root / "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/gui/MixinScreen.java"
 mixin_text = mixin_screen.read_text(encoding="utf-8")
 for old in [
-    "import net.ccbluex.liquidbounce.integration.theme.ThemeManager;\\n",
+    "import net.ccbluex.liquidbounce.integration.theme.ThemeManager;\n",
     """    @Inject(method = "init(Lnet/minecraft/client/MinecraftClient;II)V", at = @At("TAIL"))
     private void objInit(CallbackInfo ci) {
         if (!LiquidBounce.INSTANCE.isInitialized()) {
@@ -137,7 +137,7 @@ mixin_screen.write_text(mixin_text, encoding="utf-8")
 # The theme reloader is also browser-theme-only; do not register it in native mode.
 replace_once(
     "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
-    "                resourceManager.registerReloader(ThemeManager.reloader)\\n",
+    "                resourceManager.registerReloader(ThemeManager.reloader)\n",
     ""
 )
 
