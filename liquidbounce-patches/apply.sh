@@ -140,9 +140,12 @@ mixin_screen.write_text(mixin_text, encoding="utf-8")
 # instead of overriding that removed helper method.
 downloading_screen = root / "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/gui/custom/MixinDownloadingTerrainScreen.java"
 downloading_text = downloading_screen.read_text(encoding="utf-8")
+needle = "import org.spongepowered.asm.mixin.Mixin;"
+if downloading_text.count(needle) != 1:
+    raise SystemExit("Expected Mixin import exactly once in DownloadingTerrainScreen")
 downloading_text = downloading_text.replace(
-    "import org.spongepowered.asm.mixin.Mixin;\\n",
-    "import org.spongepowered.asm.mixin.Mixin;\\nimport org.spongepowered.asm.mixin.injection.At;\\nimport org.spongepowered.asm.mixin.injection.Inject;\\n",
+    needle,
+    needle + "\\nimport org.spongepowered.asm.mixin.injection.At;\\nimport org.spongepowered.asm.mixin.injection.Inject;",
     1
 )
 old_init = """    @Override
