@@ -1,4 +1,5 @@
 name: Build ScallyClient
+# Rebuild after browser payload filtering and native GUI render optimization
 
 on:
   push:
