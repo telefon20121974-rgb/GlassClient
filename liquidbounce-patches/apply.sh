@@ -270,6 +270,23 @@ invalid_entry = '    "minecraft.gui.custom.MixinDownloadingTerrainScreen",\n'
 if mixins_text.count(invalid_entry) != 1:
     raise SystemExit("Expected DownloadingTerrainScreen mixin entry exactly once")
 mixins_config.write_text(mixins_text.replace(invalid_entry, "", 1), encoding="utf-8")
+# Keep the removed mixin source inert as well, so no stale invalid injector is packaged.
+downloading_screen.write_text(
+    "package net.ccbluex.liquidbounce.injection.mixins.minecraft.gui.custom;\\n",
+    encoding="utf-8"
+)
+
+# Assert the browserless runtime has no remaining startup dependency on the removed backend.
+task_progress_text = (root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/TaskProgressScreen.kt").read_text(encoding="utf-8")
+if "BrowserBackendManager" in task_progress_text:
+    raise SystemExit("TaskProgressScreen still references the removed browser backend")
+module_hud_text = module_hud.read_text(encoding="utf-8")
+if "BrowserBackendManager" in module_hud_text or "BrowserReadyEvent" in module_hud_text:
+    raise SystemExit("ModuleHud still references the removed browser runtime")
+client_command_text = (root / client_command_path).read_text(encoding="utf-8")
+for disabled_command in ["CommandClientBrowserSubcommand", "CommandClientIntegrationSubcommand", "CommandClientThemeSubcommand"]:
+    if disabled_command in client_command_text:
+        raise SystemExit(f"Browser-only command still registered: {disabled_command}")
 
 
 # MixinScreen's browser-theme init injection is removed above. Keep the
