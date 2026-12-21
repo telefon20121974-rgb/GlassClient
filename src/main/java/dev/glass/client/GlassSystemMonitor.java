@@ -52,5 +52,6 @@ public final class GlassSystemMonitor {
     public static double getCpuPercent() { return cpuLoad * 100.0; }
     public static long getUsedMemory() { return usedMemory; }
     public static long getTotalMemory() { return totalMemory; }
+    public static String getHudText() { return hudText; }
     public static boolean isAvailable() { return processor != null && memory != null; }
 }
