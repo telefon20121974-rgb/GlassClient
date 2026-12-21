@@ -35,6 +35,7 @@ public final class GlassClient implements ClientModInitializer {
     private static boolean previousUsePressed = false;
     private static int previousSelectedSlot = -1;
     private static int autoEatSelectedSlot = -1;
+    private static boolean scriptEngineWasEnabled = false;
 
     static {
         for (String name : new String[] {
@@ -49,7 +50,6 @@ public final class GlassClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         GlassConfig.load();
-        ScriptManager.loadAll();
         GlassStats.initialize();
         GlassSystemMonitor.initialize();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GlassStats.close());
@@ -171,7 +171,11 @@ public final class GlassClient implements ClientModInitializer {
         updateStaffAlerts(mc);
         GlassStats.tick(mc);
         GlassSystemMonitor.tick();
-        if (enabled("Script Engine")) ScriptManager.tick();
+        boolean scriptsEnabled = enabled("Script Engine");
+        if (scriptsEnabled && !scriptEngineWasEnabled) ScriptManager.loadAll();
+        else if (!scriptsEnabled && scriptEngineWasEnabled) ScriptManager.unloadAll();
+        scriptEngineWasEnabled = scriptsEnabled;
+        if (scriptsEnabled) ScriptManager.tick();
     }
 
     private static void updateBrightness(MinecraftClient mc) {
