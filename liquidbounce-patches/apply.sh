@@ -44,8 +44,8 @@ build.write_text(text, encoding="utf-8")
 http_client = root / "src/main/kotlin/net/ccbluex/liquidbounce/api/core/HttpClient.kt"
 http_text = http_client.read_text(encoding="utf-8")
 for old in [
-    "import net.ccbluex.liquidbounce.mcef.utils.FileUtils as McefFileUtils\\n",
-    "            McefFileUtils.setOkHttpClient(it)\\n",
+    "import net.ccbluex.liquidbounce.mcef.utils.FileUtils as McefFileUtils\n",
+    "            McefFileUtils.setOkHttpClient(it)\n",
 ]:
     if http_text.count(old) != 1:
         raise SystemExit(f"Expected exactly one MCEF HttpClient reference: {old.strip()}")
