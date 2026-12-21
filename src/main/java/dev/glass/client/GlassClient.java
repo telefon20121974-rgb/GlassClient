@@ -243,7 +243,7 @@ public final class GlassClient implements ClientModInitializer {
             previousSelectedSlot = mc.player.getInventory().getSelectedSlot();
             previousUsePressed = mc.options.useKey.isPressed();
             autoEatSelectedSlot = foodSlot;
-            mc.player.getInventory().selectedSlot = foodSlot;
+            mc.player.getInventory().setSelectedSlot(foodSlot);
             autoEatActive = true;
         }
         mc.options.useKey.setPressed(true);
@@ -253,8 +253,8 @@ public final class GlassClient implements ClientModInitializer {
         if (!autoEatActive) return;
         mc.options.useKey.setPressed(previousUsePressed);
         if (mc.player != null && previousSelectedSlot >= 0 &&
-            mc.player.getInventory().selectedSlot == autoEatSelectedSlot) {
-            mc.player.getInventory().selectedSlot = previousSelectedSlot;
+            mc.player.getInventory().getSelectedSlot() == autoEatSelectedSlot) {
+            mc.player.getInventory().setSelectedSlot(previousSelectedSlot);
         }
         autoEatActive = false;
         previousSelectedSlot = -1;
