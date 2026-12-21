@@ -387,7 +387,7 @@ if mixins_text.count(invalid_entry) != 1:
     raise SystemExit("Expected DownloadingTerrainScreen mixin entry exactly once")
 mixins_config.write_text(mixins_text.replace(invalid_entry, "", 1), encoding="utf-8")
 # Keep the removed mixin source inert as well, so no stale invalid injector is packaged.
-downloading_screen.write_text(
+(root / "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/gui/custom/MixinDownloadingTerrainScreen.java").write_text(
     "package net.ccbluex.liquidbounce.injection.mixins.minecraft.gui.custom;\n",
     encoding="utf-8"
 )
