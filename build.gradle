@@ -63,6 +63,14 @@ dependencies {
     include(implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2"))
     include(implementation("com.fasterxml.jackson.core:jackson-core:2.18.2"))
     include(implementation("com.fasterxml.jackson.core:jackson-annotations:2.18.2"))
+    
+    // Portable compressed profile backups.
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("commons-io:commons-io:2.18.0")
+    implementation("commons-codec:commons-codec:1.17.1")
+    include(implementation("org.apache.commons:commons-compress:1.27.1"))
+    include(implementation("commons-io:commons-io:2.18.0"))
+    include(implementation("commons-codec:commons-codec:1.17.1"))
 }
 
 processResources {
