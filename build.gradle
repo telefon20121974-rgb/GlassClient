@@ -23,8 +23,10 @@ dependencies {
 
 
     // Embedded JavaScript runtime for user scripts; no browser or WebView components.
-    include(implementation("org.graalvm.polyglot:polyglot:24.2.1"))
-    include(implementation("org.graalvm.polyglot:js-community:24.2.1"))
+    implementation("org.graalvm.polyglot:polyglot:24.2.1")
+    runtimeOnly("org.graalvm.polyglot:js-community:24.2.1")
+    include("org.graalvm.polyglot:polyglot:24.2.1")
+    include("org.graalvm.polyglot:js-community:24.2.1")
 }
 
 processResources {
