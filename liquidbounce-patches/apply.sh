@@ -134,6 +134,29 @@ for old in [
     mixin_text = mixin_text.replace(old, "", 1)
 mixin_screen.write_text(mixin_text, encoding="utf-8")
 
+
+# MixinScreen's browser-theme init injection is removed above. Keep the
+# DownloadingTerrainScreen proceed button as a direct target-screen injection
+# instead of overriding that removed helper method.
+downloading_screen = root / "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/gui/custom/MixinDownloadingTerrainScreen.java"
+downloading_text = downloading_screen.read_text(encoding="utf-8")
+downloading_text = downloading_text.replace(
+    "import org.spongepowered.asm.mixin.Mixin;\\n",
+    "import org.spongepowered.asm.mixin.Mixin;\\nimport org.spongepowered.asm.mixin.injection.At;\\nimport org.spongepowered.asm.mixin.injection.Inject;\\n",
+    1
+)
+old_init = """    @Override
+    protected void init(CallbackInfo ci) {
+        super.init(ci);
+"""
+new_init = """    @Inject(method = "init()V", at = @At("TAIL"))
+    private void init(CallbackInfo ci) {
+"""
+if downloading_text.count(old_init) != 1:
+    raise SystemExit("Expected original DownloadingTerrainScreen init override exactly once")
+downloading_text = downloading_text.replace(old_init, new_init, 1)
+downloading_screen.write_text(downloading_text, encoding="utf-8")
+
 # The theme reloader is also browser-theme-only; do not register it in native mode.
 replace_once(
     "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
