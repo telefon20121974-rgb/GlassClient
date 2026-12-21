@@ -1,6 +1,8 @@
 package dev.glass.client;
 
 import net.minecraft.client.MinecraftClient;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,6 +14,7 @@ import java.util.Properties;
 /** Persists module toggles and named user profiles. */
 public final class GlassConfig {
     private static final String FILE_NAME = "glassclient.properties";
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private GlassConfig() {}
 
@@ -26,15 +29,34 @@ public final class GlassConfig {
     public static boolean saveProfile(String profileName) {
         Path path = profilePath(profileName);
         if (path == null) return false;
-        return saveTo(path);
+        try {
+            Files.createDirectories(path.getParent());
+            Map<String, Boolean> snapshot = new java.util.LinkedHashMap<>(GlassClient.MODULES);
+            JSON.writerWithDefaultPrettyPrinter().writeValue(path.toFile(), snapshot);
+            return true;
+        } catch (IOException exception) {
+            System.err.println("[Glass Client] Could not export profile: " + exception.getMessage());
+            return false;
+        }
     }
 
     public static boolean loadProfile(String profileName) {
         Path path = profilePath(profileName);
         if (path == null || !Files.isRegularFile(path)) return false;
-        loadFrom(path);
-        save();
-        return true;
+        try {
+            Map<String, Boolean> values = JSON.readValue(path.toFile(),
+                new TypeReference<Map<String, Boolean>>() {});
+            values.forEach((name, enabled) -> {
+                if (enabled != null && GlassClient.MODULES.containsKey(name)) {
+                    GlassClient.MODULES.put(name, enabled);
+                }
+            });
+            save();
+            return true;
+        } catch (IOException exception) {
+            System.err.println("[Glass Client] Could not import profile: " + exception.getMessage());
+            return false;
+        }
     }
 
     private static void loadFrom(Path path) {
@@ -81,7 +103,7 @@ public final class GlassConfig {
         if (name == null || !name.matches("[A-Za-z0-9_-]{1,24}")) return null;
         return MinecraftClient.getInstance().runDirectory.toPath()
             .resolve("config").resolve("glassclient").resolve("profiles")
-            .resolve(name + ".properties");
+            .resolve(name + ".json");
     }
 
     private static Path configPath() {
