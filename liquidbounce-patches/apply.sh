@@ -400,6 +400,61 @@ for block in blocks:
     text = text.replace(block, "", 1)
 liquidbounce.write_text(text, encoding="utf-8")
 
+# Native build has no browser-backed theme runtime. Keep native HUD components,
+# but prevent theme callbacks from touching ThemeManager while configs deserialize.
+component_manager = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/theme/component/ComponentManager.kt"
+component_text = component_manager.read_text(encoding="utf-8")
+component_text = component_text.replace(
+    "import net.ccbluex.liquidbounce.integration.theme.ThemeManager\n",
+    "",
+    1,
+)
+old_components = """    val components: List<Component>
+        get() = nativeComponents + ThemeManager.theme.components
+"""
+new_components = """    val components: List<Component>
+        get() = nativeComponents
+"""
+if component_text.count(old_components) != 1:
+    raise SystemExit("Expected exactly one theme-backed ComponentManager.components getter")
+component_text = component_text.replace(old_components, new_components, 1)
+old_get = """    fun getComponents(id: String?): List<Component> {
+        if (id == null) {
+            return components
+        }
+
+        val theme = ThemeManager.themes.find { it.metadata.id == id } ?: return emptyList()
+        return theme.components
+    }
+
+    fun updateComponents() {
+        // Might be necessary later on.
+        // EventManager.callEvent(ComponentsUpdate(null, components))
+        EventManager.callEvent(ComponentsUpdateEvent(ThemeManager.theme.metadata.id, ThemeManager.theme.components))
+    }
+"""
+new_get = """    fun getComponents(id: String?): List<Component> =
+        if (id == null) nativeComponents else emptyList()
+
+    // Theme synchronization is unavailable in the browserless native build.
+    // In particular, do not mutate ConfigSystem roots during config deserialization.
+    fun updateComponents() = Unit
+"""
+if component_text.count(old_get) != 1:
+    raise SystemExit("Expected exactly one theme-backed ComponentManager lookup/update block")
+component_text = component_text.replace(old_get, new_get, 1)
+component_manager.write_text(component_text, encoding="utf-8")
+
+# Script loading is omitted in the browserless/mobile build: the script engine
+# is not guaranteed to be available on Android ARM and must not emit a startup error.
+script_load = """        // Load user scripts
+        runCatching(ScriptManager::loadAll).onFailure { error ->
+            logger.error("ScriptManager was unable to load scripts.", error)
+        }
+"""
+if text.count(script_load) == 1:
+    text = text.replace(script_load, "", 1)
+    liquidbounce.write_text(text, encoding="utf-8")
 
 # The native client has no browser-backed theme runtime. The original Screen mixin
 # still attempted to load and draw that theme on every screen, causing a crash
