@@ -128,14 +128,13 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         super.render(context, mouseX, mouseY, delta)
     }
 
-    override fun mouseClicked(click: MouseButtonEvent, doubled: Boolean): Boolean {
+    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
         val w = minOf(panelWidth, width - 24)
         val h = minOf(panelHeight, height - 24)
         val left = (width - w) / 2
         val top = (height - h) / 2
-        val x = click.x().toInt()
-        val y = click.y().toInt()
-        val button = click.button()
+        val x = mouseX.toInt()
+        val y = mouseY.toInt()
         val scale = w / panelWidth.toFloat()
 
         if (x in (left + 14)..(left + 130) && y >= top + 57 && y < top + h - 10) {
@@ -173,7 +172,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             settings.getOrNull(row + settingScroll)?.let { changeValue(it, button == 1) }
             return true
         }
-        return super.mouseClicked(click, doubled)
+        return super.mouseClicked(mouseX, mouseY, button)
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontalAmount: Double, verticalAmount: Double): Boolean {
