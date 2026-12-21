@@ -49,6 +49,7 @@ text += """
 tasks.named<Jar>("jar") {
     exclude("net/ccbluex/liquidbounce/integration/backend/**")
     exclude("net/ccbluex/liquidbounce/integration/BrowserScreen*")
+    exclude("net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClientBrowserSubcommand*")
     exclude("net/ccbluex/liquidbounce/integration/theme/**")
     exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/features/BrowserFunctions*")
     exclude("net/ccbluex/liquidbounce/integration/interop/protocol/rest/v1/client/MarketplaceFunctions*")
