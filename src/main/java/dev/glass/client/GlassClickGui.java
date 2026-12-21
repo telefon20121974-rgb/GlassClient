@@ -181,7 +181,7 @@ public final class GlassClickGui extends Screen {
                 case "Combat" -> List.of("Attack Aura", "Velocity", "Target HUD").contains(name);
                 case "Movement" -> List.of("Auto Sprint").contains(name);
                 case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD").contains(name);
-                case "Player" -> List.of("Auto Totem").contains(name);
+                case "Player" -> List.of("Auto Totem", "Auto Eat").contains(name);
                 default -> List.of("Keybinds", "Staff Alert").contains(name);
             };
             if (inCategory && (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query)
@@ -204,6 +204,7 @@ public final class GlassClickGui extends Screen {
             case "FullBright" -> "Maximum world brightness";
             case "Auto Sprint" -> "Sprint while moving forward";
             case "Auto Totem" -> "Move a totem to offhand";
+            case "Auto Eat" -> "Eat hotbar food when hunger is low";
             case "Velocity" -> "Reduce incoming knockback";
             case "Coordinates" -> "Show live world coordinates";
             case "FPS" -> "Display current frame rate";
