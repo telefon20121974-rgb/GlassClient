@@ -9,6 +9,12 @@ public final class GlassVisuals {
     public static void panel(DrawContext ctx, int x, int y, int w, int h, int radius,
                              boolean selected, boolean hovered, float phase) {
         if (w <= 2 || h <= 2) return;
+        if (GlassPerformance.isEnabled()) {
+            rounded(ctx, x, y, w, h, radius, selected ? 0xB84D8199 : 0x88405C70);
+            rounded(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(1, radius - 1),
+                selected ? 0xE0142A40 : 0xE0101D30);
+            return;
+        }
         int edge = selected ? 0xA8DDF7FF : hovered ? 0x82D9F3FF : 0x53D0E8FA;
         int surface = selected ? 0xE0142A40 : 0xD9101D30;
         rounded(ctx, x, y, w, h, radius, edge);
