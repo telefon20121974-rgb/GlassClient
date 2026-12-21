@@ -58,6 +58,24 @@ for block in blocks:
     text = text.replace(block, "", 1)
 liquidbounce.write_text(text, encoding="utf-8")
 
+# Remove browser-only event classes from EventManager's eager event registry.
+# These classes are supplied by the browser integration, which is intentionally excluded.
+event_manager_files = list((root / "src/main/kotlin").rglob("EventManager.kt"))
+if len(event_manager_files) != 1:
+    raise SystemExit(f"Expected exactly one EventManager.kt, got {len(event_manager_files)}")
+event_manager = event_manager_files[0]
+event_text = event_manager.read_text(encoding="utf-8")
+for event_name in ("BrowserReadyEvent", "BrowserUrlChangeEvent"):
+    import_line = f"import net.ccbluex.liquidbounce.event.events.{event_name}\\n"
+    if event_text.count(import_line) != 1:
+        raise SystemExit(f"Expected exactly one import for {event_name}")
+    event_text = event_text.replace(import_line, "", 1)
+    registry_line = f"    {event_name}::class.java,\\n"
+    if event_text.count(registry_line) != 1:
+        raise SystemExit(f"Expected exactly one registry entry for {event_name}")
+    event_text = event_text.replace(registry_line, "", 1)
+event_manager.write_text(event_text, encoding="utf-8")
+
 # Remove browser-only command registration and leave a package-only source file.
 client_command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
 client_text = client_command.read_text(encoding="utf-8")
