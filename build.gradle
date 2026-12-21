@@ -46,6 +46,23 @@ dependencies {
     include(implementation("org.graalvm.sdk:nativeimage:24.2.1"))
     include(implementation("org.graalvm.sdk:word:24.2.1"))
     include(implementation("org.graalvm.sdk:jniutils:24.2.1"))
+    
+    // Session analytics, portable system telemetry, and JSON profile serialization.
+    implementation("org.xerial:sqlite-jdbc:3.47.2.0")
+    implementation("com.github.oshi:oshi-core:6.6.5")
+    implementation("net.java.dev.jna:jna:5.15.0")
+    implementation("net.java.dev.jna:jna-platform:5.15.0")
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2")
+    implementation("com.fasterxml.jackson.core:jackson-core:2.18.2")
+    implementation("com.fasterxml.jackson.core:jackson-annotations:2.18.2")
+
+    include(implementation("org.xerial:sqlite-jdbc:3.47.2.0"))
+    include(implementation("com.github.oshi:oshi-core:6.6.5"))
+    include(implementation("net.java.dev.jna:jna:5.15.0"))
+    include(implementation("net.java.dev.jna:jna-platform:5.15.0"))
+    include(implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2"))
+    include(implementation("com.fasterxml.jackson.core:jackson-core:2.18.2"))
+    include(implementation("com.fasterxml.jackson.core:jackson-annotations:2.18.2"))
 }
 
 processResources {
