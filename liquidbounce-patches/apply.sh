@@ -66,7 +66,7 @@ if client_text.count(browser_registration) != 1:
 client_command.write_text(client_text.replace(browser_registration, "", 1), encoding="utf-8")
 
 command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClientBrowserSubcommand.kt"
-command.write_text("package net.ccbluex.liquidbounce.features.command.commands.client.client\\n", encoding="utf-8")
+command.write_text("package net.ccbluex.liquidbounce.features.command.commands.client.client\n", encoding="utf-8")
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
 check = build.read_text(encoding="utf-8")
