@@ -219,6 +219,7 @@ public final class GlassClickGui extends Screen {
             case "Keybinds" -> "Show client hotkeys";
             case "Staff Alert" -> "Heuristic staff-name alert";
             case "Script Engine" -> "Run local JavaScript add-ons";
+            case "Performance Mode" -> "Reduce render distance and client workload";
             default -> "Client module";
         };
     }
