@@ -88,6 +88,122 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
 }
 """, encoding="utf-8")
 
+# Keep the Browser API types referenced by legacy screens, but replace the CEF-backed
+# manager with a no-op backend. This prevents class initialization from resolving
+# the removed CefBrowserBackend while keeping unrelated client classes linkable.
+browser_manager = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/backend/BrowserBackendManager.kt"
+browser_manager_text = browser_manager.read_text(encoding="utf-8")
+for old in [
+    "import net.ccbluex.liquidbounce.integration.backend.backends.cef.CefBrowserBackend\\n",
+]:
+    if browser_manager_text.count(old) != 1:
+        raise SystemExit("Expected CefBrowserBackend import exactly once")
+    browser_manager_text = browser_manager_text.replace(old, "", 1)
+browser_manager_text = browser_manager_text.replace(
+    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\\n",
+    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.Browser\\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserSettings\\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserViewport\\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.input.InputAcceptor\\n",
+    1
+)
+old_backend = "    val browserBackend: BrowserBackend = CefBrowserBackend()"
+new_backend = """    val browserBackend: BrowserBackend = object : BrowserBackend {
+        override val isInitialized = false
+        override var isAccelerationSupported = false
+        override val browsers: List<Browser> = emptyList()
+
+        override fun makeDependenciesAvailable(taskManager: TaskManager, whenAvailable: () -> Unit) = Unit
+        override fun start() = Unit
+        override fun stop() = Unit
+        override fun update() = Unit
+
+        override fun createBrowser(
+            url: String,
+            position: BrowserViewport,
+            settings: BrowserSettings,
+            priority: Short,
+            inputAcceptor: InputAcceptor?
+        ): Browser = error("Browser integration is disabled in ScallyClient native mode")
+    }"""
+if browser_manager_text.count(old_backend) != 1:
+    raise SystemExit("Expected Cef browser backend initializer exactly once")
+browser_manager_text = browser_manager_text.replace(old_backend, new_backend, 1)
+old_skip = """    val isSkippingBrowser = System.getenv("LB_SKIP_BROWSER") == "true"
+        || System.getProperty("net.ccbluex.liquidbounce.skip.browser") == "true"
+"""
+if browser_manager_text.count(old_skip) != 1:
+    raise SystemExit("Expected browser skip flag exactly once")
+browser_manager_text = browser_manager_text.replace(old_skip, "    val isSkippingBrowser = true\\n", 1)
+browser_manager.write_text(browser_manager_text, encoding="utf-8")
+
+# The native client does not use browser-backed virtual screens. Remove the
+# remaining MinecraftClient mixin hooks that initialize IntegrationListener.
+mixin_client_path = "src/main/java/net/ccbluex/liquidbounce/injection/mixins/minecraft/client/MixinMinecraftClient.java"
+replace_once(
+    mixin_client_path,
+    """import net.ccbluex.liquidbounce.integration.IntegrationListener;
+import net.ccbluex.liquidbounce.integration.backend.BrowserBackendManager;
+import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings;
+""",
+    ""
+)
+replace_once(
+    mixin_client_path,
+    """        // For debugging purposes, will be removed until we have a stable release
+        if (Util.getOperatingSystem() == Util.OperatingSystem.WINDOWS) {
+            if (BrowserBackendManager.INSTANCE.getBrowserBackend().isInitialized() &&
+                    BrowserBackendManager.INSTANCE.getBrowserBackend().isAccelerationSupported()) {
+                var accelerated = GlobalBrowserSettings.INSTANCE.getAccelerated();
+
+                if (accelerated != null && accelerated.get()) {
+                    titleBuilder.append(" | (UI Renderer Acceleration is ON");
+                    // Hotkey only works when not in-game
+                    if (this.world == null && this.player == null) {
+                        titleBuilder.append(" - Toggle with F12");
+                    }
+                    titleBuilder.append(")");
+                }
+            }
+        }
+
+""",
+    ""
+)
+replace_once(
+    mixin_client_path,
+    """    /**
+     * Alternative input handler of [handleInputEvents] while being inside a client-side screen.
+     * @param ci
+     */
+    @Inject(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MinecraftClient;currentScreen:Lnet/minecraft/client/gui/screen/Screen;", ordinal = 4, shift = At.Shift.BEFORE), locals = LocalCapture.CAPTURE_FAILSOFT)
+    private void passthroughInputHandler(CallbackInfo ci, @Local Profiler profiler) {
+        if (this.overlay == null && this.player != null && this.world != null && IntegrationListener.isClientScreen(this.currentScreen)) {
+            profiler.swap("Keybindings");
+
+            if (ModuleAutoBreak.INSTANCE.getEnabled()) {
+                this.handleBlockBreaking(this.options.attackKey.isPressed());
+            }
+        }
+    }
+
+""",
+    ""
+)
+replace_once(
+    mixin_client_path,
+    """    @WrapWithCondition(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MinecraftClient;attackCooldown:I", ordinal = 0))
+    private boolean injectFixAttackCooldownOnVirtualBrowserScreen(MinecraftClient instance, int value) {
+        // Do not reset attack cooldown when we are in the vr/browser screen, as this poses an
+        // unintended modification to the attack cooldown, which is not intended.
+        return !IntegrationListener.isClientScreen(this.currentScreen);
+    }
+
+""",
+    ""
+)
+
 # TaskProgressScreen must finish once startup tasks complete; checking the
 # removed browser backend here would initialize CefBrowserBackend and crash.
 replace_once(
