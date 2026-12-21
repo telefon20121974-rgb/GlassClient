@@ -2,6 +2,7 @@ package dev.glass.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
@@ -39,7 +40,7 @@ public final class GlassClient implements ClientModInitializer {
         for (String name : new String[] {
             "HUD", "ESP", "X-Ray", "Auto Sprint", "FullBright", "Auto Totem",
             "Velocity", "Attack Aura", "Target HUD", "Keybinds", "Staff Alert",
-            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine", "Auto Eat"
+            "Coordinates", "FPS", "Ping", "Armor HUD", "Script Engine", "Auto Eat", "System HUD", "Session Stats"
         }) MODULES.put(name, false);
         MODULES.put("HUD", true);
         MODULES.put("Keybinds", true);
@@ -49,6 +50,9 @@ public final class GlassClient implements ClientModInitializer {
     public void onInitializeClient() {
         GlassConfig.load();
         ScriptManager.loadAll();
+        GlassStats.initialize();
+        GlassSystemMonitor.initialize();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GlassStats.close());
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.glassclient.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
             KeyBinding.MISC_CATEGORY
@@ -93,6 +97,22 @@ public final class GlassClient implements ClientModInitializer {
                         x, infoY, 0xFFBDEEFF);
                     infoY += 12;
                 }
+            }
+            if (enabled("System HUD") && GlassSystemMonitor.isAvailable()) {
+                long usedMb = GlassSystemMonitor.getUsedMemory() / (1024L * 1024L);
+                long totalMb = GlassSystemMonitor.getTotalMemory() / (1024L * 1024L);
+                context.drawTextWithShadow(mc.textRenderer,
+                    String.format(java.util.Locale.ROOT, "CPU %.0f%%  RAM %d/%d MB",
+                        GlassSystemMonitor.getCpuPercent(), usedMb, totalMb),
+                    x, infoY, 0xFFBDEEFF);
+                infoY += 12;
+            }
+            if (enabled("Session Stats")) {
+                context.drawTextWithShadow(mc.textRenderer,
+                    "SESSION K " + GlassStats.getKills() + "  D " + GlassStats.getDeaths() +
+                    "  " + formatDuration(GlassStats.getPlaytimeSeconds()),
+                    x, infoY, 0xFFBDEEFF);
+                infoY += 12;
             }
             if (enabled("Armor HUD")) {
                 int ax = mc.getWindow().getScaledWidth() / 2 - 72;
@@ -149,6 +169,8 @@ public final class GlassClient implements ClientModInitializer {
         updateVelocity(mc);
         updatePotion(mc);
         updateStaffAlerts(mc);
+        GlassStats.tick(mc);
+        GlassSystemMonitor.tick();
         if (enabled("Script Engine")) ScriptManager.tick();
     }
 
@@ -280,6 +302,12 @@ public final class GlassClient implements ClientModInitializer {
                 break;
             }
         }
+    }
+
+    private static String formatDuration(long seconds) {
+        long hours = seconds / 3600;
+        long minutes = (seconds % 3600) / 60;
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", hours, minutes);
     }
 
     public static boolean enabled(String name) { return MODULES.getOrDefault(name, false); }
