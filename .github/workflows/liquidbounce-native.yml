@@ -74,6 +74,24 @@ jobs:
           mkdir -p dist
           find liquidbounce/build/libs -maxdepth 1 -type f -name 'liquidbounce-*.jar' ! -name '*sources*' -exec cp {} dist/ScallyClient-1.21.8.jar \;
           test -s dist/ScallyClient-1.21.8.jar
+          # Strip browser/CEF implementation classes and resources from the final remapped archive.
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          jar = Path("dist/ScallyClient-1.21.8.jar")
+          forbidden = ("browser", "cef", "mcef", "chromium", "jcef")
+          temporary = jar.with_suffix(".filtered.jar")
+          removed = []
+          with ZipFile(jar, "r") as source, ZipFile(temporary, "w", ZIP_DEFLATED) as target:
+              for item in source.infolist():
+                  name = item.filename.lower()
+                  if any(token in name for token in forbidden):
+                      removed.append(item.filename)
+                      continue
+                  target.writestr(item, source.read(item.filename))
+          temporary.replace(jar)
+          print(f"Removed {len(removed)} browser-related archive entries.")
+          PY
           unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
           if unzip -l dist/ScallyClient-1.21.8.jar | grep -Ei 'browser|cef|mcef|chromium|jcef'; then
             echo "Browser/CEF payload unexpectedly present in distributable JAR."
