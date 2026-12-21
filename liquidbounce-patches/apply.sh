@@ -94,18 +94,18 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
 browser_manager = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/backend/BrowserBackendManager.kt"
 browser_manager_text = browser_manager.read_text(encoding="utf-8")
 for old in [
-    "import net.ccbluex.liquidbounce.integration.backend.backends.cef.CefBrowserBackend\\n",
+    "import net.ccbluex.liquidbounce.integration.backend.backends.cef.CefBrowserBackend\n",
 ]:
     if browser_manager_text.count(old) != 1:
         raise SystemExit("Expected CefBrowserBackend import exactly once")
     browser_manager_text = browser_manager_text.replace(old, "", 1)
 browser_manager_text = browser_manager_text.replace(
-    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\\n",
-    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\\n"
-    + "import net.ccbluex.liquidbounce.integration.backend.browser.Browser\\n"
-    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserSettings\\n"
-    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserViewport\\n"
-    + "import net.ccbluex.liquidbounce.integration.backend.input.InputAcceptor\\n",
+    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\n",
+    "import net.ccbluex.liquidbounce.integration.backend.browser.GlobalBrowserSettings\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.Browser\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserSettings\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.browser.BrowserViewport\n"
+    + "import net.ccbluex.liquidbounce.integration.backend.input.InputAcceptor\n",
     1
 )
 old_backend = "    val browserBackend: BrowserBackend = CefBrowserBackend()"
@@ -135,7 +135,7 @@ old_skip = """    val isSkippingBrowser = System.getenv("LB_SKIP_BROWSER") == "t
 """
 if browser_manager_text.count(old_skip) != 1:
     raise SystemExit("Expected browser skip flag exactly once")
-browser_manager_text = browser_manager_text.replace(old_skip, "    val isSkippingBrowser = true\\n", 1)
+browser_manager_text = browser_manager_text.replace(old_skip, "    val isSkippingBrowser = true\n", 1)
 browser_manager.write_text(browser_manager_text, encoding="utf-8")
 
 # The native client does not use browser-backed virtual screens. Remove the
