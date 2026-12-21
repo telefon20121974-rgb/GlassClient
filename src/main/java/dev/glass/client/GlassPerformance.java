@@ -12,6 +12,7 @@ import net.minecraft.particle.ParticlesMode;
 public final class GlassPerformance {
     private static boolean enabled;
     private static boolean captured;
+    private static int enforcementTicks;
     private static int originalViewDistance;
     private static int originalSimulationDistance;
     private static int originalBiomeBlend;
@@ -49,7 +50,7 @@ public final class GlassPerformance {
     }
 
     public static void tick(MinecraftClient mc) {
-        if (enabled && mc != null && mc.options != null) {
+        if (enabled && mc != null && mc.options != null && ++enforcementTicks % 20 == 0) {
             // Keep the selected low-load profile in place if another screen or mod changes it.
             if (mc.options.getViewDistance().getValue() > 6) mc.options.getViewDistance().setValue(6);
             if (mc.options.getSimulationDistance().getValue() > 4) mc.options.getSimulationDistance().setValue(4);
