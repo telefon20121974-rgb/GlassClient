@@ -15,6 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout customization repository
         uses: actions/checkout@v4
@@ -46,6 +47,7 @@ jobs:
           fi
 
       - name: Build original client with native UI
+        timeout-minutes: 40
         working-directory: liquidbounce
         env:
           CI: true
@@ -54,7 +56,7 @@ jobs:
           set +e
           for attempt in 1 2 3 4 5; do
             echo "Gradle build attempt $attempt/5"
-            ./gradlew build -x test -x detekt --no-daemon
+            ./gradlew build -x test -x detekt --no-daemon --console=plain --stacktrace
             result=$?
             if [ "$result" -eq 0 ]; then
               exit 0
