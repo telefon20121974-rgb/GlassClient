@@ -20,6 +20,11 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+
+    // Embedded JavaScript runtime for user scripts; no browser or WebView components.
+    include(implementation("org.graalvm.polyglot:polyglot:24.2.1"))
+    include(implementation("org.graalvm.polyglot:js-community:24.2.1"))
 }
 
 processResources {
