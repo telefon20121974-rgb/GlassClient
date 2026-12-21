@@ -135,6 +135,7 @@ public final class GlassClient implements ClientModInitializer {
         while (clickGuiKey.wasPressed()) mc.setScreen(new GlassClickGui());
         while (toggleHudKey.wasPressed()) toggle("HUD");
         if (mc.player == null || mc.world == null) {
+            stopAutoEat(mc);
             currentTarget = null;
             return;
         }
