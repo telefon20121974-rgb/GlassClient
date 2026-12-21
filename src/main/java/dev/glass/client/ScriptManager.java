@@ -1,6 +1,7 @@
 package dev.glass.client;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.Value;
@@ -78,6 +79,24 @@ public final class ScriptManager {
                 if (args.length == 0) return false;
                 return GlassClient.enabled(safeString(args[0]));
             });
+            api.put("getFps", (ProxyExecutable) args ->
+                MinecraftClient.getInstance().getCurrentFps());
+            api.put("getPosition", (ProxyExecutable) args -> {
+                var player = MinecraftClient.getInstance().player;
+                if (player == null) return null;
+                Map<String, Object> position = new HashMap<>();
+                position.put("x", player.getX());
+                position.put("y", player.getY());
+                position.put("z", player.getZ());
+                return ProxyObject.fromMap(position);
+            });
+            api.put("notify", (ProxyExecutable) args -> {
+                var player = MinecraftClient.getInstance().player;
+                if (player != null && args.length > 0) {
+                    player.sendMessage(Text.literal("§b[Glass] §f" + safeString(args[0])), false);
+                }
+                return null;
+            });
             context.getBindings("js").putMember("glass", ProxyObject.fromMap(api));
             context.eval("js", source);
             LOADED.add(new LoadedScript(file.getFileName().toString(), context, tickCallbacks));
@@ -95,6 +114,8 @@ public final class ScriptManager {
                     callback.executeVoid();
                 } catch (Exception exception) {
                     log("Tick error in " + script.name() + ": " + exception.getMessage());
+                    script.tickCallbacks().clear();
+                    break;
                 }
             }
         }
