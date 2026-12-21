@@ -7,6 +7,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class GlassClickGui extends Screen {
     private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc"};
@@ -16,8 +17,11 @@ public final class GlassClickGui extends Screen {
     };
 
     private String selected = "Visuals";
-    private int panelX, panelY, panelW, panelH;
-    private int sidebarW;
+    private String search = "";
+    private boolean searchFocused;
+    private int scroll;
+    private int panelX, panelY, panelW, panelH, sidebarW;
+    private int contentX, contentRight, listTop, listBottom, cardW, cols;
     private float phase;
 
     public GlassClickGui() {
@@ -26,11 +30,18 @@ public final class GlassClickGui extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.max(320, Math.min(860, width - 28));
-        panelH = Math.max(270, Math.min(520, height - 24));
+        panelW = Math.max(320, Math.min(900, width - 28));
+        panelH = Math.max(270, Math.min(560, height - 24));
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
         sidebarW = Math.min(174, Math.max(126, panelW / 4));
+        contentX = panelX + sidebarW + 22;
+        contentRight = panelX + panelW - 20;
+        listTop = panelY + 112;
+        listBottom = panelY + panelH - 54;
+        int contentW = Math.max(120, contentRight - contentX);
+        cols = contentW >= 520 ? 2 : 1;
+        cardW = Math.max(105, (contentW - (cols - 1) * 12) / cols);
     }
 
     @Override
@@ -60,7 +71,7 @@ public final class GlassClickGui extends Screen {
         ctx.drawTextWithShadow(textRenderer, "GLASS", x + 44, y + 1, 0xFFF0FAFF);
         ctx.drawTextWithShadow(textRenderer, "LIQUID EDITION", x + 44, y + 15, 0xFF86B5CA);
         ctx.drawTextWithShadow(textRenderer, "CLIENT INTERFACE", x, y + 50, 0xFF6D91A7);
-        ctx.drawTextWithShadow(textRenderer, "v0.2  /  1.21.8", x, y + 63, 0xFF6D91A7);
+        ctx.drawTextWithShadow(textRenderer, "v0.3  /  1.21.8", x, y + 63, 0xFF6D91A7);
     }
 
     private void drawCategories(DrawContext ctx, int mouseX, int mouseY) {
@@ -70,21 +81,15 @@ public final class GlassClickGui extends Screen {
             boolean active = selected.equals(category);
             int x = panelX + 12;
             int w = sidebarW - 24;
-            int h = 38;
-            boolean hovered = inside(mouseX, mouseY, x, y, w, h);
-            if (active || hovered) {
-                GlassVisuals.panel(ctx, x, y, w, h, 12, active, hovered, phase);
-            }
-            ctx.drawTextWithShadow(textRenderer, String.format("%02d", i + 1),
+            boolean hovered = inside(mouseX, mouseY, x, y, w, 38);
+            if (active || hovered) GlassVisuals.panel(ctx, x, y, w, 38, 12, active, hovered, phase);
+            ctx.drawTextWithShadow(textRenderer, String.format(Locale.ROOT, "%02d", i + 1),
                 x + 10, y + 7, active ? 0xFFBDEFFF : 0xFF6E8DA1);
             ctx.drawTextWithShadow(textRenderer, category, x + 37, y + 7,
                 active ? 0xFFF6FCFF : 0xFFB5C9D7);
-            if (active) {
-                GlassVisuals.rounded(ctx, x + w - 9, y + 14, 4, 10, 2, 0xFF83E6FF);
-            }
+            if (active) GlassVisuals.rounded(ctx, x + w - 9, y + 14, 4, 10, 2, 0xFF83E6FF);
             y += 46;
         }
-
         int bottomY = panelY + panelH - 68;
         GlassVisuals.rounded(ctx, panelX + 17, bottomY, sidebarW - 34, 1, 1, 0x397DAFC5);
         ctx.drawTextWithShadow(textRenderer, "RIGHT SHIFT", panelX + 22, bottomY + 12, 0xFFB9D5E3);
@@ -92,18 +97,13 @@ public final class GlassClickGui extends Screen {
     }
 
     private void drawContent(DrawContext ctx, int mouseX, int mouseY) {
-        int contentX = panelX + sidebarW + 22;
-        int contentRight = panelX + panelW - 20;
-        int contentW = Math.max(120, contentRight - contentX);
         int headY = panelY + 24;
-
-        ctx.drawTextWithShadow(textRenderer, selected.toUpperCase() + " MODULES",
+        ctx.drawTextWithShadow(textRenderer, selected.toUpperCase(Locale.ROOT) + " MODULES",
             contentX, headY, 0xFFF0FAFF);
         ctx.drawTextWithShadow(textRenderer, categoryHint(selected),
             contentX, headY + 15, 0xFF87AFC4);
 
-        int enabled = 0;
-        for (boolean state : GlassClient.MODULES.values()) if (state) enabled++;
+        int enabled = (int) GlassClient.MODULES.values().stream().filter(Boolean::booleanValue).count();
         int chipW = 92;
         int chipX = contentRight - chipW;
         GlassVisuals.panel(ctx, chipX, headY - 5, chipW, 28, 12, true,
@@ -111,72 +111,83 @@ public final class GlassClickGui extends Screen {
         ctx.drawTextWithShadow(textRenderer, "●  " + enabled + " ACTIVE",
             chipX + 10, headY + 4, 0xFFBDEEFF);
 
-        List<String> modules = modulesFor(selected);
-        int startY = panelY + 98;
-        int cols = contentW >= 520 ? 2 : 1;
-        int gapX = 12;
-        int cardW = Math.max(105, (contentW - (cols - 1) * gapX) / cols);
-        int cardH = 78;
-        int gapY = 12;
+        int searchY = panelY + 66;
+        GlassVisuals.panel(ctx, contentX, searchY, Math.max(110, contentRight - contentX), 30,
+            10, searchFocused, inside(mouseX, mouseY, contentX, searchY,
+                Math.max(110, contentRight - contentX), 30), phase);
+        String shown = search.isEmpty() ? "Search modules..." : search;
+        ctx.drawTextWithShadow(textRenderer, (searchFocused ? "› " : "⌕ ") + shown,
+            contentX + 10, searchY + 10, search.isEmpty() ? 0xFF6F91A5 : 0xFFEAF7FF);
+        if (searchFocused) ctx.fill(contentX + 12 + textRenderer.getWidth(shown),
+            searchY + 8, contentX + 13 + textRenderer.getWidth(shown), searchY + 22, 0xFFBDEEFF);
 
+        List<String> modules = filteredModules();
+        int rows = (modules.size() + cols - 1) / cols;
+        int cardH = 70;
+        int gapY = 10;
+        int maxScroll = Math.max(0, rows * (cardH + gapY) - (listBottom - listTop));
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+
+        ctx.enableScissor(contentX, listTop, contentRight, listBottom);
         for (int i = 0; i < modules.size(); i++) {
             String name = modules.get(i);
             int col = i % cols;
             int row = i / cols;
-            int x = contentX + col * (cardW + gapX);
-            int y = startY + row * (cardH + gapY);
+            int x = contentX + col * (cardW + 12);
+            int y = listTop + row * (cardH + gapY) - scroll;
             boolean active = GlassClient.enabled(name);
             boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
-            GlassVisuals.panel(ctx, x, y, cardW, cardH, 15, active, hovered, phase);
-
-            GlassVisuals.rounded(ctx, x + 13, y + 14, 4, 4, 2,
+            GlassVisuals.panel(ctx, x, y, cardW, cardH, 14, active, hovered, phase);
+            GlassVisuals.rounded(ctx, x + 12, y + 13, 4, 4, 2,
                 active ? 0xFF80E7FF : 0xFF536B7D);
-            ctx.drawTextWithShadow(textRenderer, name, x + 24, y + 11,
+            ctx.drawTextWithShadow(textRenderer, name, x + 22, y + 10,
                 active ? 0xFFF6FCFF : 0xFFD3E1EA);
-            ctx.drawTextWithShadow(textRenderer, descriptionFor(name), x + 13, y + 34,
-                0xFF87A5B8);
-
-            int switchX = x + cardW - 48;
-            GlassVisuals.switchPill(ctx, switchX, y + 53, active, phase);
-            ctx.drawTextWithShadow(textRenderer, active ? "ENABLED" : "DISABLED",
-                x + 13, y + 56, active ? 0xFF91E5F8 : 0xFF758A9B);
+            ctx.drawTextWithShadow(textRenderer, descriptionFor(name), x + 12, y + 31, 0xFF87A5B8);
+            GlassVisuals.switchPill(ctx, x + cardW - 46, y + 47, active, phase);
+            ctx.drawTextWithShadow(textRenderer, active ? "ON" : "OFF",
+                x + 12, y + 49, active ? 0xFF91E5F8 : 0xFF758A9B);
         }
+        ctx.disableScissor();
 
         if (modules.isEmpty()) {
-            ctx.drawTextWithShadow(textRenderer, "No modules in this category",
-                contentX + 12, startY + 12, 0xFF9BB5C5);
+            ctx.drawTextWithShadow(textRenderer, "No matching modules",
+                contentX + 12, listTop + 12, 0xFF9BB5C5);
+        } else if (maxScroll > 0) {
+            ctx.drawTextWithShadow(textRenderer, "SCROLL TO EXPLORE",
+                contentRight - 104, listBottom + 5, 0xFF6F91A5);
         }
     }
 
     private void drawFooter(DrawContext ctx) {
         int y = panelY + panelH - 34;
-        int x = panelX + sidebarW + 22;
-        ctx.fill(x, y - 8, panelX + panelW - 20, y - 7, 0x287DC3D8);
+        int x = contentX;
+        ctx.fill(x, y - 8, contentRight, y - 7, 0x287DC3D8);
         ctx.drawTextWithShadow(textRenderer, "GLASS SURFACE  •  SOFT REFLECTIONS  •  LIVE CONTROLS",
             x, y, 0xFF6F91A5);
         ctx.drawTextWithShadow(textRenderer, "ESC", panelX + panelW - 48, y, 0xFFB5D9E8);
     }
 
-    private String categoryHint(String category) {
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            if (CATEGORIES[i].equals(category)) return CATEGORY_HINTS[i];
-        }
-        return "Client modules";
-    }
-
-    private List<String> modulesFor(String category) {
+    private List<String> filteredModules() {
         List<String> result = new ArrayList<>();
+        String query = search.toLowerCase(Locale.ROOT).trim();
         for (String name : GlassClient.MODULES.keySet()) {
-            boolean include = switch (category) {
+            boolean inCategory = switch (selected) {
                 case "Combat" -> List.of("Attack Aura", "Velocity", "Target HUD").contains(name);
                 case "Movement" -> List.of("Auto Sprint").contains(name);
                 case "Visuals" -> List.of("HUD", "ESP", "X-Ray", "FullBright", "Coordinates", "FPS", "Ping", "Armor HUD").contains(name);
                 case "Player" -> List.of("Auto Totem").contains(name);
                 default -> List.of("Keybinds", "Staff Alert").contains(name);
             };
-            if (include) result.add(name);
+            if (inCategory && (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query)
+                || descriptionFor(name).toLowerCase(Locale.ROOT).contains(query))) result.add(name);
         }
         return result;
+    }
+
+    private String categoryHint(String category) {
+        for (int i = 0; i < CATEGORIES.length; i++)
+            if (CATEGORIES[i].equals(category)) return CATEGORY_HINTS[i];
+        return "Client modules";
     }
 
     private String descriptionFor(String name) {
@@ -194,7 +205,6 @@ public final class GlassClickGui extends Screen {
             case "Armor HUD" -> "Show equipped armor items";
             case "Attack Aura" -> "Automatic nearby-target attack";
             case "Target HUD" -> "Show current target status";
-            
             case "Keybinds" -> "Show client hotkeys";
             case "Staff Alert" -> "Heuristic staff-name alert";
             default -> "Client module";
@@ -208,43 +218,83 @@ public final class GlassClickGui extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        int searchY = panelY + 66;
+        searchFocused = inside(mouseX, mouseY, contentX, searchY,
+            Math.max(110, contentRight - contentX), 30);
+        if (searchFocused) return true;
+
         int y = panelY + 112;
         for (String category : CATEGORIES) {
-            int x = panelX + 12;
-            int w = sidebarW - 24;
-            if (inside(mouseX, mouseY, x, y, w, 38)) {
+            if (inside(mouseX, mouseY, panelX + 12, y, sidebarW - 24, 38)) {
                 selected = category;
+                scroll = 0;
+                searchFocused = false;
                 return true;
             }
             y += 46;
         }
 
-        int contentX = panelX + sidebarW + 22;
-        int contentW = Math.max(120, panelX + panelW - 20 - contentX);
-        int cols = contentW >= 520 ? 2 : 1;
-        int gapX = 12;
-        int cardW = Math.max(105, (contentW - (cols - 1) * gapX) / cols);
-        int cardH = 78;
-        int gapY = 12;
-        int startY = panelY + 98;
-        List<String> modules = modulesFor(selected);
-        for (int i = 0; i < modules.size(); i++) {
-            int col = i % cols;
-            int row = i / cols;
-            int x = contentX + col * (cardW + gapX);
-            int cy = startY + row * (cardH + gapY);
-            if (inside(mouseX, mouseY, x, cy, cardW, cardH)) {
-                GlassClient.toggle(modules.get(i));
-                return true;
+        if (inside(mouseX, mouseY, contentX, listTop, contentRight - contentX, listBottom - listTop)) {
+            List<String> modules = filteredModules();
+            int cardH = 70;
+            int gapY = 10;
+            for (int i = 0; i < modules.size(); i++) {
+                int col = i % cols;
+                int row = i / cols;
+                int x = contentX + col * (cardW + 12);
+                int cy = listTop + row * (cardH + gapY) - scroll;
+                if (inside(mouseX, mouseY, x, cy, cardW, cardH)) {
+                    GlassClient.toggle(modules.get(i));
+                    return true;
+                }
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (inside(mouseX, mouseY, contentX, listTop, contentRight - contentX, listBottom - listTop)) {
+            scroll -= (int) (verticalAmount * 28);
+            int rows = (filteredModules().size() + cols - 1) / cols;
+            int max = Math.max(0, rows * 80 - (listBottom - listTop));
+            scroll = Math.max(0, Math.min(scroll, max));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (searchFocused && !Character.isISOControl(chr) && search.length() < 32) {
+            search += chr;
+            scroll = 0;
+            return true;
+        }
+        return super.charTyped(chr, modifiers);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (searchFocused) {
+                searchFocused = false;
+                return true;
+            }
             close();
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            close();
+            return true;
+        }
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
+            search = search.substring(0, search.length() - 1);
+            scroll = 0;
+            return true;
+        }
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_ENTER) {
+            searchFocused = false;
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
