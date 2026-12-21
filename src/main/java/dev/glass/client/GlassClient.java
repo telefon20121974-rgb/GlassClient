@@ -42,6 +42,8 @@ public final class GlassClient implements ClientModInitializer {
     private static int entityRefreshTicks;
     private static int auraRefreshTicks;
     private static int staffCheckTicks;
+    private static int totemCheckTicks;
+    private static int autoEatSearchCooldown;
     private static int espRefreshTicks;
     private static boolean espWasEnabled;
     private static final List<Entity> entitySnapshot = new ArrayList<>();
@@ -200,7 +202,7 @@ public final class GlassClient implements ClientModInitializer {
         } else {
             currentTarget = null;
         }
-        updateTotem(mc);
+        if (++totemCheckTicks >= 10) { totemCheckTicks = 0; updateTotem(mc); }
         updateAutoEat(mc);
         updateVelocity(mc);
         updatePotion(mc);
@@ -209,7 +211,7 @@ public final class GlassClient implements ClientModInitializer {
             updateStaffAlerts(mc);
         }
         GlassStats.tick(mc);
-        GlassSystemMonitor.tick();
+        if (enabled("System HUD")) GlassSystemMonitor.tick();
         boolean scriptsEnabled = enabled("Script Engine");
         if (scriptsEnabled && !scriptEngineWasEnabled) ScriptManager.loadAll();
         else if (!scriptsEnabled && scriptEngineWasEnabled) ScriptManager.unloadAll();
@@ -223,8 +225,8 @@ public final class GlassClient implements ClientModInitializer {
             oldGamma = mc.options.getGamma().getValue();
             gammaSaved = true;
         }
-        if (bright) mc.options.getGamma().setValue(16.0);
-        else if (gammaSaved) {
+        if (bright && mc.options.getGamma().getValue() != 16.0) mc.options.getGamma().setValue(16.0);
+        else if (!bright && gammaSaved) {
             mc.options.getGamma().setValue(oldGamma);
             gammaSaved = false;
         }
@@ -232,8 +234,10 @@ public final class GlassClient implements ClientModInitializer {
 
     private static void updateEsp(MinecraftClient mc, List<Entity> entities) {
         for (Entity entity : entities) {
-            if (entity instanceof PlayerEntity player && player != mc.player)
+            if (entity instanceof PlayerEntity player && player != mc.player &&
+                entity.isGlowing() != enabled("ESP")) {
                 entity.setGlowing(enabled("ESP"));
+            }
         }
     }
 
@@ -296,6 +300,10 @@ public final class GlassClient implements ClientModInitializer {
             return;
         }
         if (!autoEatActive) {
+            if (autoEatSearchCooldown > 0) {
+                autoEatSearchCooldown--;
+                return;
+            }
             if (mc.player.isUsingItem()) return;
             int foodSlot = -1;
             for (int slot = 0; slot < 9; slot++) {
@@ -304,7 +312,10 @@ public final class GlassClient implements ClientModInitializer {
                     break;
                 }
             }
-            if (foodSlot < 0) return;
+            if (foodSlot < 0) {
+                autoEatSearchCooldown = 10;
+                return;
+            }
             previousSelectedSlot = mc.player.getInventory().getSelectedSlot();
             previousUsePressed = mc.options.useKey.isPressed();
             autoEatSelectedSlot = foodSlot;
@@ -322,6 +333,7 @@ public final class GlassClient implements ClientModInitializer {
             mc.player.getInventory().setSelectedSlot(previousSelectedSlot);
         }
         autoEatActive = false;
+        autoEatSearchCooldown = 0;
         previousSelectedSlot = -1;
         autoEatSelectedSlot = -1;
     }
