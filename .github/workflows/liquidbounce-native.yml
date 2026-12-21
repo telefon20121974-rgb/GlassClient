@@ -86,7 +86,10 @@ jobs:
           with ZipFile(jar, "r") as source, ZipFile(temporary, "w", ZIP_DEFLATED) as target:
               for item in source.infolist():
                   name = item.filename.lower()
-                  if any(token in name for token in forbidden):
+                  # Keep lightweight event API classes referenced by LiquidBounce core.
+                  # Browser implementation payload is still excluded.
+                  is_core_event = name.startswith("net/ccbluex/liquidbounce/event/events/")
+                  if any(token in name for token in forbidden) and not is_core_event:
                       removed.append(item.filename)
                       continue
                   target.writestr(item, source.read(item.filename))
