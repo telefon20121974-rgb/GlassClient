@@ -213,6 +213,7 @@ public final class GlassClickGui extends Screen {
             case "Target HUD" -> "Show current target status";
             case "Keybinds" -> "Show client hotkeys";
             case "Staff Alert" -> "Heuristic staff-name alert";
+            case "Script Engine" -> "Run local JavaScript add-ons";
             default -> "Client module";
         };
     }
