@@ -79,7 +79,7 @@ public final class GlassStats {
             trackedTarget = GlassClient.currentTarget;
         }
 
-        if (++ticks % 20 == 0) persist(false);
+        if (++ticks % 200 == 0) persist(false);
     }
 
     public static int getKills() { return kills; }
