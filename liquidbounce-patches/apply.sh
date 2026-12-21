@@ -136,18 +136,18 @@ mixin_screen.write_text(mixin_text, encoding="utf-8")
 
 # DownloadingTerrainScreen inherits Screen.init() instead of declaring its own
 # init method. Inject into Screen.init and guard the button to that one screen.
-screen_import = "import net.minecraft.client.gui.screen.Screen;\\n"
+screen_import = "import net.minecraft.client.gui.screen.Screen;\n"
 if mixin_text.count(screen_import) != 1:
     raise SystemExit("Expected Screen import exactly once in MixinScreen")
 mixin_text = mixin_text.replace(
     screen_import,
     screen_import
-    + "import net.minecraft.client.gui.screen.DownloadingTerrainScreen;\\n"
-    + "import net.minecraft.client.gui.widget.ButtonWidget;\\n"
-    + "import net.minecraft.screen.ScreenTexts;\\n",
+    + "import net.minecraft.client.gui.screen.DownloadingTerrainScreen;\n"
+    + "import net.minecraft.client.gui.widget.ButtonWidget;\n"
+    + "import net.minecraft.screen.ScreenTexts;\n",
     1
 )
-hook_anchor = '    @Inject(method = "renderInGameBackground", at = @At("HEAD"), cancellable = true)\\n'
+hook_anchor = '    @Inject(method = "renderInGameBackground", at = @At("HEAD"), cancellable = true)\n'
 if mixin_text.count(hook_anchor) != 1:
     raise SystemExit("Expected renderInGameBackground hook exactly once in MixinScreen")
 button_hook = """    @Inject(method = "init()V", at = @At("TAIL"))
@@ -171,7 +171,7 @@ mixin_screen.write_text(mixin_text, encoding="utf-8")
 # the guarded Screen.init hook above, so unregister the invalid mixin.
 mixins_config = root / "src/main/resources/liquidbounce.mixins.json"
 mixins_text = mixins_config.read_text(encoding="utf-8")
-invalid_entry = '    "minecraft.gui.custom.MixinDownloadingTerrainScreen",\\n'
+invalid_entry = '    "minecraft.gui.custom.MixinDownloadingTerrainScreen",\n'
 if mixins_text.count(invalid_entry) != 1:
     raise SystemExit("Expected DownloadingTerrainScreen mixin entry exactly once")
 mixins_config.write_text(mixins_text.replace(invalid_entry, "", 1), encoding="utf-8")
