@@ -114,11 +114,7 @@ public final class GlassClient implements ClientModInitializer {
                 }
             }
             if (enabled("System HUD") && GlassSystemMonitor.isAvailable()) {
-                long usedMb = GlassSystemMonitor.getUsedMemory() / (1024L * 1024L);
-                long totalMb = GlassSystemMonitor.getTotalMemory() / (1024L * 1024L);
-                context.drawTextWithShadow(mc.textRenderer,
-                    String.format(java.util.Locale.ROOT, "CPU %.0f%%  RAM %d/%d MB",
-                        GlassSystemMonitor.getCpuPercent(), usedMb, totalMb),
+                context.drawTextWithShadow(mc.textRenderer, GlassSystemMonitor.getHudText(),
                     x, infoY, 0xFFBDEEFF);
                 infoY += 12;
             }
