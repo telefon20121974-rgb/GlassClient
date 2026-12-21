@@ -27,6 +27,20 @@ def replace_once(path, old, new):
     encoding="utf-8"
 )
 
+# Break the FeatureSilentScreen <-> ModuleChestStealer Kotlin object initialization cycle.
+# The mixins can touch FeatureSilentScreen before ModuleChestStealer is initialized.
+# Let ModuleChestStealer finish first, then attach FeatureSilentScreen to its config tree.
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/player/cheststealer/ModuleChestStealer.kt",
+    "        tree(FeatureSilentScreen)\n",
+    ""
+)
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/player/cheststealer/features/FeatureSilentScreen.kt",
+    "    init {\n        tree(drawInventoryTag)\n    }",
+    "    init {\n        tree(drawInventoryTag)\n        ModuleChestStealer.tree(this)\n    }"
+)
+
 # Do not package the CEF/MCEF runtime or its HTTP helper.
 build = root / "build.gradle.kts"
 text = build.read_text(encoding="utf-8")
