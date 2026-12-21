@@ -14,10 +14,13 @@ public final class GlassSystemMonitor {
     private static long totalMemory;
     private static String hudText = "CPU --  RAM --/-- MB";
     private static int tickCounter;
+    private static boolean initialized;
 
     private GlassSystemMonitor() {}
 
     public static void initialize() {
+        if (initialized) return;
+        initialized = true;
         try {
             SystemInfo system = new SystemInfo();
             processor = system.getHardware().getProcessor();
@@ -52,6 +55,7 @@ public final class GlassSystemMonitor {
     public static double getCpuPercent() { return cpuLoad * 100.0; }
     public static long getUsedMemory() { return usedMemory; }
     public static long getTotalMemory() { return totalMemory; }
+    public static boolean isInitialized() { return initialized; }
     public static String getHudText() { return hudText; }
     public static boolean isAvailable() { return processor != null && memory != null; }
 }
