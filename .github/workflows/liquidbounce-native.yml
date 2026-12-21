@@ -1,6 +1,7 @@
 name: Build ScallyClient
 # Rebuild after browser payload filtering and native GUI render optimization
 # Also validate native theme and screen mixin compatibility fixes.
+# Trigger build after fixing missing mixin injection imports.
 
 on:
   push:
