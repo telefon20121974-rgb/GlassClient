@@ -516,6 +516,14 @@ replace_once(
     "                resourceManager.registerReloader(ThemeManager.reloader)\n",
     ""
 )
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
+    "                    ThemeManager.reloader.reload(resourceManager)\n",
+    ""
+)
+liquidbounce_source = (root / "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt").read_text(encoding="utf-8")
+if "ThemeManager." in liquidbounce_source:
+    raise SystemExit("LiquidBounce startup still references the disabled ThemeManager")
 
 # Remove browser-only command registration and leave a package-only source file.
 client_command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
