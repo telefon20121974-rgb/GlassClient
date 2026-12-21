@@ -22,11 +22,30 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 
-    // Embedded JavaScript runtime for user scripts; no browser or WebView components.
+    // Embedded GraalJS runtime. Each runtime JAR is explicitly nested for Fabric.
     implementation("org.graalvm.polyglot:polyglot:24.2.1")
-    runtimeOnly("org.graalvm.polyglot:js-community:24.2.1")
-    include("org.graalvm.polyglot:polyglot:24.2.1")
-    include("org.graalvm.polyglot:js-community:24.2.1")
+    implementation("org.graalvm.js:js-language:24.2.1")
+    implementation("org.graalvm.truffle:truffle-runtime:24.2.1")
+    implementation("org.graalvm.truffle:truffle-api:24.2.1")
+    implementation("org.graalvm.truffle:truffle-compiler:24.2.1")
+    implementation("org.graalvm.regex:regex:24.2.1")
+    implementation("org.graalvm.shadowed:icu4j:24.2.1")
+    implementation("org.graalvm.sdk:collections:24.2.1")
+    implementation("org.graalvm.sdk:nativeimage:24.2.1")
+    implementation("org.graalvm.sdk:word:24.2.1")
+    implementation("org.graalvm.sdk:jniutils:24.2.1")
+
+    include(implementation("org.graalvm.polyglot:polyglot:24.2.1"))
+    include(implementation("org.graalvm.js:js-language:24.2.1"))
+    include(implementation("org.graalvm.truffle:truffle-runtime:24.2.1"))
+    include(implementation("org.graalvm.truffle:truffle-api:24.2.1"))
+    include(implementation("org.graalvm.truffle:truffle-compiler:24.2.1"))
+    include(implementation("org.graalvm.regex:regex:24.2.1"))
+    include(implementation("org.graalvm.shadowed:icu4j:24.2.1"))
+    include(implementation("org.graalvm.sdk:collections:24.2.1"))
+    include(implementation("org.graalvm.sdk:nativeimage:24.2.1"))
+    include(implementation("org.graalvm.sdk:word:24.2.1"))
+    include(implementation("org.graalvm.sdk:jniutils:24.2.1"))
 }
 
 processResources {
