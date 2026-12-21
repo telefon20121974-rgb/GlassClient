@@ -169,15 +169,15 @@ public final class GlassClient implements ClientModInitializer {
         while (clickGuiKey.wasPressed()) mc.setScreen(new GlassClickGui());
         while (toggleHudKey.wasPressed()) toggle("HUD");
         while (statsKey.wasPressed()) mc.setScreen(new GlassStatsScreen());
+        if (enabled("Performance Mode") != GlassPerformance.isEnabled()) {
+            GlassPerformance.setEnabled(enabled("Performance Mode"));
+        }
+        GlassPerformance.tick(mc);
         if (mc.player == null || mc.world == null) {
             stopAutoEat(mc);
             currentTarget = null;
             return;
         }
-        if (enabled("Performance Mode") != GlassPerformance.isEnabled()) {
-            GlassPerformance.setEnabled(enabled("Performance Mode"));
-        }
-        GlassPerformance.tick(mc);
         if (enabled("Auto Sprint")) mc.player.setSprinting(mc.player.forwardSpeed > 0.0F);
         updateBrightness(mc);
         if (++entityRefreshTicks >= (GlassPerformance.isEnabled() ? 6 : 3)) {
