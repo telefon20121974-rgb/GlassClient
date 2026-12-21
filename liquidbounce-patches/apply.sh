@@ -103,7 +103,7 @@ replace_once(
 task_screen = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/TaskProgressScreen.kt"
 task_text = task_screen.read_text(encoding="utf-8")
 task_text = task_text.replace(
-    "import net.ccbluex.liquidbounce.integration.backend.BrowserBackendManager\\n",
+    "import net.ccbluex.liquidbounce.integration.backend.BrowserBackendManager\n",
     "",
     1
 )
@@ -113,12 +113,12 @@ task_screen.write_text(task_text, encoding="utf-8")
 client_command_path = "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
 replace_once(
     client_command_path,
-    '            .subcommand(CommandClientIntegrationSubcommand.integrationCommand())\\n',
+    '            .subcommand(CommandClientIntegrationSubcommand.integrationCommand())\n',
     ""
 )
 replace_once(
     client_command_path,
-    '            .subcommand(CommandClientThemeSubcommand.themeCommand())\\n',
+    '            .subcommand(CommandClientThemeSubcommand.themeCommand())\n',
     ""
 )
 
