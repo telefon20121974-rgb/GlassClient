@@ -27,6 +27,101 @@ def replace_once(path, old, new):
     encoding="utf-8"
 )
 
+# Replace the browser-rendered HUD with a safe native-mode shell. The legacy HUD
+# opened a Browser on ScreenEvent and dereferenced browserSettings before the
+# BrowserReadyEvent, which cannot occur when the browser runtime is excluded.
+module_hud = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ModuleHud.kt"
+module_hud.write_text("""package net.ccbluex.liquidbounce.features.module.modules.render
+
+import net.ccbluex.liquidbounce.config.types.nesting.Configurable
+import net.ccbluex.liquidbounce.config.types.nesting.ToggleableConfigurable
+import net.ccbluex.liquidbounce.features.misc.HideAppearance.isDestructed
+import net.ccbluex.liquidbounce.features.module.Category
+import net.ccbluex.liquidbounce.features.module.ClientModule
+import net.ccbluex.liquidbounce.integration.theme.component.components.minimap.MinimapComponent
+
+/**
+ * Browserless HUD shell for ScallyClient's native UI build.
+ * The legacy LiquidBounce HUD is rendered by the removed browser backend.
+ */
+object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = true) {
+
+    override val running
+        get() = enabled && !isDestructed
+
+    override val baseKey: String
+        get() = "liquidbounce.module.hud"
+
+    init {
+        tree(Blur)
+    }
+
+    object Blur : ToggleableConfigurable(ModuleHud, "Blur", enabled = true) {
+        val alphaBlendRange by floatRange("AlphaBlendRange", 0.0F..0.75F, 0.0F..1.0F)
+    }
+
+    val isBlurEffectActive
+        get() = Blur.enabled && !(mc.options.hudHidden && mc.currentScreen == null)
+
+    val themes = tree(Configurable("Themes"))
+
+    val components = tree(Configurable("AdditionalComponents")).apply {
+        tree(MinimapComponent)
+    }
+
+    fun updateThemes() {
+        themes.inner.clear()
+        themes.initConfigurable()
+        themes.walkKeyPath()
+    }
+
+    override fun onEnabled() = Unit
+
+    override fun onDisabled() = Unit
+
+    /** No browser tab exists in native mode. */
+    fun reopen() = Unit
+
+    fun disableBlur() {
+        Blur.enabled = false
+    }
+}
+""", encoding="utf-8")
+
+# TaskProgressScreen must finish once startup tasks complete; checking the
+# removed browser backend here would initialize CefBrowserBackend and crash.
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/TaskProgressScreen.kt",
+    """        if (taskManager.isCompleted && (BrowserBackendManager.browserBackend.isInitialized ||
+                BrowserBackendManager.isSkippingBrowser)) {
+            mc.setScreen(TitleScreen())
+        }""",
+    """        if (taskManager.isCompleted) {
+            mc.setScreen(TitleScreen())
+        }"""
+)
+task_screen = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/TaskProgressScreen.kt"
+task_text = task_screen.read_text(encoding="utf-8")
+task_text = task_text.replace(
+    "import net.ccbluex.liquidbounce.integration.backend.BrowserBackendManager\\n",
+    "",
+    1
+)
+task_screen.write_text(task_text, encoding="utf-8")
+
+# Browser-only client commands are not available in the native build.
+client_command_path = "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
+replace_once(
+    client_command_path,
+    '            .subcommand(CommandClientIntegrationSubcommand.integrationCommand())\\n',
+    ""
+)
+replace_once(
+    client_command_path,
+    '            .subcommand(CommandClientThemeSubcommand.themeCommand())\\n',
+    ""
+)
+
 # Break the FeatureSilentScreen <-> ModuleChestStealer Kotlin object initialization cycle.
 # The mixins can touch FeatureSilentScreen before ModuleChestStealer is initialized.
 # Let ModuleChestStealer finish first, then attach FeatureSilentScreen to its config tree.
