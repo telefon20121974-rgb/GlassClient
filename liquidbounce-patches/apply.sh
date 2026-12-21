@@ -289,7 +289,7 @@ for source_file in root.rglob("*"):
 # This adapter only implements the MCEF download progress interface and is
 # unused after browser dependency startup is removed.
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/task/MCEFProgressForwarder.kt").write_text(
-    "package net.ccbluex.liquidbounce.integration.task\\n",
+    "package net.ccbluex.liquidbounce.integration.task\n",
     encoding="utf-8"
 )
 
