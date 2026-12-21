@@ -5,6 +5,10 @@ on:
     branches: [liquidbounce-native]
   workflow_dispatch:
 
+concurrency:
+  group: liquidbounce-native-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
