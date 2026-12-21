@@ -3,6 +3,9 @@ package dev.glass.client;
 import net.minecraft.client.MinecraftClient;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 /** Persists module toggles and named user profiles. */
 public final class GlassConfig {
@@ -60,6 +64,70 @@ public final class GlassConfig {
         }
     }
 
+
+    public static boolean exportProfiles() {
+        Path directory = profileDirectory();
+        Path archive = directory.getParent().resolve("profiles-backup.zip");
+        try {
+            Files.createDirectories(directory);
+            try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(Files.newOutputStream(archive));
+                 Stream<Path> files = Files.list(directory)) {
+                for (Path file : files.filter(path -> Files.isRegularFile(path) &&
+                    path.getFileName().toString().matches("[A-Za-z0-9_-]{1,24}\\.json")).toList()) {
+                    zip.putArchiveEntry(new ZipArchiveEntry(file.getFileName().toString()));
+                    Files.copy(file, zip);
+                    zip.closeArchiveEntry();
+                }
+                zip.finish();
+            }
+            return true;
+        } catch (IOException exception) {
+            System.err.println("[Glass Client] Could not export profiles: " + exception.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean importProfiles() {
+        Path directory = profileDirectory();
+        Path archive = directory.getParent().resolve("profiles-backup.zip");
+        if (!Files.isRegularFile(archive)) return false;
+        try {
+            Files.createDirectories(directory);
+            long totalBytes = 0;
+            byte[] buffer = new byte[8192];
+            try (ZipArchiveInputStream zip = new ZipArchiveInputStream(Files.newInputStream(archive))) {
+                ZipArchiveEntry entry;
+                while ((entry = zip.getNextZipEntry()) != null) {
+                    if (entry.isDirectory() ||
+                        !entry.getName().matches("[A-Za-z0-9_-]{1,24}\\.json")) continue;
+                    Path target = directory.resolve(entry.getName()).normalize();
+                    if (!target.getParent().equals(directory.normalize())) continue;
+                    try (OutputStream output = Files.newOutputStream(target)) {
+                        int read;
+                        long entryBytes = 0;
+                        while ((read = zip.read(buffer)) != -1) {
+                            entryBytes += read;
+                            totalBytes += read;
+                            if (entryBytes > 1_000_000 || totalBytes > 10_000_000) {
+                                throw new IOException("Profile archive exceeds size limits");
+                            }
+                            output.write(buffer, 0, read);
+                        }
+                    }
+                }
+            }
+            return true;
+        } catch (IOException exception) {
+            System.err.println("[Glass Client] Could not import profiles: " + exception.getMessage());
+            return false;
+        }
+    }
+
+    private static Path profileDirectory() {
+        return MinecraftClient.getInstance().runDirectory.toPath()
+            .resolve("config").resolve("glassclient").resolve("profiles");
+    }
+
     private static void loadFrom(Path path) {
         if (!Files.isRegularFile(path)) return;
         Properties properties = new Properties();
@@ -102,9 +170,7 @@ public final class GlassConfig {
 
     private static Path profilePath(String name) {
         if (name == null || !name.matches("[A-Za-z0-9_-]{1,24}")) return null;
-        return MinecraftClient.getInstance().runDirectory.toPath()
-            .resolve("config").resolve("glassclient").resolve("profiles")
-            .resolve(name + ".json");
+        return profileDirectory().resolve(name + ".json");
     }
 
     private static Path configPath() {
