@@ -400,6 +400,14 @@ for block in blocks:
     text = text.replace(block, "", 1)
 liquidbounce.write_text(text, encoding="utf-8")
 
+# Config callbacks can register additional roots while a config is being read.
+# Iterate a stable snapshot so startup cannot abort with ConcurrentModificationException.
+replace_once(
+    "src/main/kotlin/net/ccbluex/liquidbounce/config/ConfigSystem.kt",
+    "        for (configurable in configurables) { // Make a new .json file to save our root configurable\n",
+    "        for (configurable in configurables.toList()) { // Make a new .json file to save our root configurable\n"
+)
+
 # Native build has no browser-backed theme runtime. Keep native HUD components,
 # but prevent theme callbacks from touching ThemeManager while configs deserialize.
 component_manager = root / "src/main/kotlin/net/ccbluex/liquidbounce/integration/theme/component/ComponentManager.kt"
