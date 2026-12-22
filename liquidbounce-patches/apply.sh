@@ -37,6 +37,9 @@ module_hud.write_text("""package net.ccbluex.liquidbounce.features.module.module
 
 import net.ccbluex.liquidbounce.config.types.nesting.Configurable
 import net.ccbluex.liquidbounce.config.types.nesting.ToggleableConfigurable
+import net.ccbluex.liquidbounce.event.events.OverlayRenderEvent
+import net.ccbluex.liquidbounce.event.handler
+import net.ccbluex.liquidbounce.features.module.ModuleManager
 import net.ccbluex.liquidbounce.features.misc.HideAppearance.isDestructed
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
@@ -75,6 +78,30 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
         themes.inner.clear()
         themes.initConfigurable()
         themes.walkKeyPath()
+    }
+
+    private val nativeHudRender = handler<OverlayRenderEvent> { event ->
+        if (!enabled || !inGame || mc.options.hudHidden) return@handler
+
+        val context = event.context
+        val width = mc.window.scaledWidth
+        val active = ModuleManager.filter { it.enabled && !it.hidden && it !== ModuleHud }.sortedBy { it.name }
+        active.forEachIndexed { index, module ->
+            val label = module.name
+            val x = width - mc.textRenderer.getWidth(label) - 8
+            val y = 8 + index * 11
+            context.matrices.pushMatrix()
+            context.matrices.translate((x + mc.textRenderer.getWidth(label) / 2f), y.toFloat())
+            context.drawCenteredTextWithShadow(mc.textRenderer, label, 0, 0, 0xFFE9D5FF.toInt())
+            context.matrices.popMatrix()
+        }
+
+        val position = player.blockPos
+        val coords = "XYZ " + position.x + " / " + position.y + " / " + position.z
+        context.matrices.pushMatrix()
+        context.matrices.translate((mc.textRenderer.getWidth(coords) / 2f + 7f), (mc.window.scaledHeight - 18).toFloat())
+        context.drawCenteredTextWithShadow(mc.textRenderer, coords, 0, 0, 0xFFD8C7EE.toInt())
+        context.matrices.popMatrix()
     }
 
     override fun onEnabled() = Unit
