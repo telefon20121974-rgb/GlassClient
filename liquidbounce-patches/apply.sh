@@ -88,8 +88,8 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
         val active = ModuleManager.filter { it.enabled && !it.hidden && it !== ModuleHud }.sortedBy { it.name }
         active.forEachIndexed { index, module ->
             val label = module.name
-            val x = width - mc.textRenderer.getWidth(label) - 8
-            val y = 8 + index * 11
+            val x = width - mc.textRenderer.getWidth(label) - arrayListOffsetX
+            val y = arrayListOffsetY + index * arrayListSpacing
             context.matrices.pushMatrix()
             context.matrices.translate((x + mc.textRenderer.getWidth(label) / 2f), y.toFloat())
             context.drawCenteredTextWithShadow(mc.textRenderer, label, 0, 0, 0xFFE9D5FF.toInt())
@@ -99,7 +99,7 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
         val position = player.blockPos
         val coords = "XYZ " + position.x + " / " + position.y + " / " + position.z
         context.matrices.pushMatrix()
-        context.matrices.translate((mc.textRenderer.getWidth(coords) / 2f + 7f), (mc.window.scaledHeight - 18).toFloat())
+        context.matrices.translate((mc.textRenderer.getWidth(coords) / 2f + coordinatesOffsetX), (mc.window.scaledHeight - coordinatesOffsetY).toFloat())
         context.drawCenteredTextWithShadow(mc.textRenderer, coords, 0, 0, 0xFFD8C7EE.toInt())
         context.matrices.popMatrix()
     }
@@ -133,6 +133,11 @@ module_hud_text = module_hud_text.replace(
     "    private val targetHud by boolean(\"TargetHud\", true)\n"
     + "    private val hitMarker by boolean(\"HitMarker\", true)\n"
     + "    private val hitMarkerDuration by int(\"HitMarkerDuration\", 450, 100..1500)\n"
+    + "    private val arrayListOffsetX by int(\"ArrayListOffsetX\", 8, 0..200)\n"
+    + "    private val arrayListOffsetY by int(\"ArrayListOffsetY\", 8, 0..200)\n"
+    + "    private val arrayListSpacing by int(\"ArrayListSpacing\", 11, 8..20)\n"
+    + "    private val coordinatesOffsetX by int(\"CoordinatesOffsetX\", 7, 0..200)\n"
+    + "    private val coordinatesOffsetY by int(\"CoordinatesOffsetY\", 18, 0..200)\n"
     + "    private var hitMarkerUntil = 0L\n"
     + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
     + "        if (event.new < event.old && hitMarker) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
@@ -150,14 +155,15 @@ val_insert = '''        val context = event.context
                 val cardWidth = 154
                 val cardX = (width - cardWidth) / 2
                 val cardY = 34
-                context.fill(cardX, cardY, cardX + cardWidth, cardY + 48, 0xD9141024.toInt())
+                context.fill(cardX, cardY, cardX + cardWidth, cardY + 58, 0xD9141024.toInt())
                 context.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFB66CFF.toInt())
                 context.drawText(mc.textRenderer, target.displayName, cardX + 9, cardY + 7, 0xFFF7EEFF.toInt(), false)
                 val health = target.health.coerceAtLeast(0f)
                 val maxHealth = target.maxHealth.coerceAtLeast(1f)
                 context.drawText(mc.textRenderer, Text.literal("%.1f / %.1f HP".format(health, maxHealth)), cardX + 9, cardY + 22, 0xFFDCC8F0.toInt(), false)
-                context.fill(cardX + 9, cardY + 37, cardX + cardWidth - 9, cardY + 42, 0xFF392B45.toInt())
-                context.fill(cardX + 9, cardY + 37, cardX + 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), cardY + 42, 0xFFB66CFF.toInt())
+                context.drawText(mc.textRenderer, Text.literal("ARMOR ${target.armor}"), cardX + 9, cardY + 34, 0xFFBFC9D8.toInt(), false)
+                context.fill(cardX + 9, cardY + 47, cardX + cardWidth - 9, cardY + 52, 0xFF392B45.toInt())
+                context.fill(cardX + 9, cardY + 47, cardX + 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), cardY + 52, 0xFFB66CFF.toInt())
             }
         }
         if (hitMarker && System.currentTimeMillis() < hitMarkerUntil) {
