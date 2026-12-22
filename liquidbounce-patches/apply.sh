@@ -20,6 +20,15 @@ def replace_once(path, old, new):
     file.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 # Install the native drag-and-drop HUD editor.
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyPerformanceMode.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyPerformanceMode.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyProfileScreen.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyProfileScreen.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyHudEditorScreen.kt").write_text(
     (root.parent / "customization/liquidbounce-patches/ScallyHudEditorScreen.kt").read_text(encoding="utf-8"),
     encoding="utf-8"
@@ -98,6 +107,7 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
             val y = arrayListOffsetY + index * arrayListSpacing
             context.matrices.pushMatrix()
             context.matrices.translate((x + mc.textRenderer.getWidth(label) / 2f), y.toFloat())
+            context.matrices.scale(arrayListScale, arrayListScale)
             context.drawCenteredTextWithShadow(mc.textRenderer, label, 0, 0, 0xFFE9D5FF.toInt())
             context.matrices.popMatrix()
         }
@@ -106,6 +116,7 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
         val coords = "XYZ " + position.x + " / " + position.y + " / " + position.z
         context.matrices.pushMatrix()
         context.matrices.translate((mc.textRenderer.getWidth(coords) / 2f + coordinatesOffsetX), (mc.window.scaledHeight - coordinatesOffsetY).toFloat())
+        context.matrices.scale(coordinatesScale, coordinatesScale)
         context.drawCenteredTextWithShadow(mc.textRenderer, coords, 0, 0, 0xFFD8C7EE.toInt())
         context.matrices.popMatrix()
     }
@@ -146,6 +157,9 @@ module_hud_text = module_hud_text.replace(
     + "    val arrayListSpacing by int(\"ArrayListSpacing\", 11, 8..20)\n"
     + "    val coordinatesOffsetX by int(\"CoordinatesOffsetX\", 7, 0..200)\n"
     + "    val coordinatesOffsetY by int(\"CoordinatesOffsetY\", 18, 0..200)\n"
+    + "    val arrayListScale by float(\"ArrayListScale\", 1.0F, 0.5F..2.0F)\n"
+    + "    val targetHudScale by float(\"TargetHudScale\", 1.0F, 0.5F..2.0F)\n"
+    + "    val coordinatesScale by float(\"CoordinatesScale\", 1.0F, 0.5F..2.0F)\n"
     + "    private var hitMarkerUntil = 0L\n"
     + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
     + "        if (event.new < event.old && hitMarker && (mc.crosshairTarget as? EntityHitResult)?.entity === event.entity) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
@@ -163,15 +177,19 @@ val_insert = '''        val context = event.context
                 val cardWidth = 154
                 val cardX = ((width - cardWidth) / 2 + targetHudOffsetX).coerceIn(0, (width - cardWidth).coerceAtLeast(0))
                 val cardY = (34 + targetHudOffsetY).coerceIn(0, (height - 58).coerceAtLeast(0))
-                context.fill(cardX, cardY, cardX + cardWidth, cardY + 58, 0xD9141024.toInt())
-                context.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFB66CFF.toInt())
-                context.drawText(mc.textRenderer, target.displayName, cardX + 9, cardY + 7, 0xFFF7EEFF.toInt(), false)
+                context.matrices.pushMatrix()
+                context.matrices.translate(cardX.toFloat(), cardY.toFloat())
+                context.matrices.scale(targetHudScale, targetHudScale)
+                context.fill(0, 0, cardWidth, 58, 0xD9141024.toInt())
+                context.fill(0, 0, cardWidth, 1, 0xFFB66CFF.toInt())
+                context.drawText(mc.textRenderer, target.displayName, 9, 7, 0xFFF7EEFF.toInt(), false)
                 val health = target.health.coerceAtLeast(0f)
                 val maxHealth = target.maxHealth.coerceAtLeast(1f)
-                context.drawText(mc.textRenderer, Text.literal("%.1f / %.1f HP".format(health, maxHealth)), cardX + 9, cardY + 22, 0xFFDCC8F0.toInt(), false)
-                context.drawText(mc.textRenderer, Text.literal("ARMOR ${target.armor}"), cardX + 9, cardY + 34, 0xFFBFC9D8.toInt(), false)
-                context.fill(cardX + 9, cardY + 47, cardX + cardWidth - 9, cardY + 52, 0xFF392B45.toInt())
-                context.fill(cardX + 9, cardY + 47, cardX + 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), cardY + 52, 0xFFB66CFF.toInt())
+                context.drawText(mc.textRenderer, Text.literal("%.1f / %.1f HP".format(health, maxHealth)), 9, 22, 0xFFDCC8F0.toInt(), false)
+                context.drawText(mc.textRenderer, Text.literal("ARMOR ${target.armor}"), 9, 34, 0xFFBFC9D8.toInt(), false)
+                context.fill(9, 47, cardWidth - 9, 52, 0xFF392B45.toInt())
+                context.fill(9, 47, 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), 52, 0xFFB66CFF.toInt())
+                context.matrices.popMatrix()
             }
         }
         if (hitMarker && System.currentTimeMillis() < hitMarkerUntil) {
