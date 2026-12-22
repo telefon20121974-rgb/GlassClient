@@ -235,6 +235,8 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         if (y in (top + 10)..(top + 33)) {
             when {
+                x in (left + 545)..(left + 625) -> { client?.setScreen(ScallyAccountSwitcherScreen(this)); return true }
+                x in (left + 632)..(left + 710) -> { client?.setScreen(ScallyProxyManagerScreen(this)); return true }
                 x in (left + 250)..(left + 344) -> { client?.setScreen(ScallyHudEditorScreen()); return true }
                 x in (left + 352)..(left + 438) -> { client?.setScreen(ScallyProfileScreen(this)); return true }
                 x in (left + 446)..(left + 535) -> { ScallyPerformanceMode.toggle(); return true }
