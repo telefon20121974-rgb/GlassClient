@@ -12,6 +12,7 @@ import net.ccbluex.liquidbounce.config.types.nesting.Configurable
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleManager
+import net.ccbluex.liquidbounce.render.engine.type.Color4b
 import net.ccbluex.liquidbounce.utils.input.InputBind
 import net.minecraft.client.util.InputUtil
 import net.minecraft.client.gui.DrawContext
@@ -172,7 +173,11 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                     value.valueType == ValueType.CHOICE || value.valueType == ValueType.CHOOSE -> 0xFFFFB2E8.toInt()
                     else -> 0xFFD6A0FF.toInt()
                 }
-                if (value is RangedValue<*> && current.toDoubleOrNull() != null) {
+                if (value.get() is Color4b) {
+                    val swatch = (value.get() as Color4b).toARGB()
+                    fill(context, left + w - 54, y + 3, left + w - 28, y + 17, swatch)
+                    context.drawText(textRenderer, Text.literal("#%02X%02X%02X".format((swatch shr 16) and 255, (swatch shr 8) and 255, swatch and 255)), left + w - 150, y + 4, 0xFFD6A0FF.toInt(), false)
+                } else if (value is RangedValue<*> && current.toDoubleOrNull() != null) {
                     val bounds = value.range
                     val min = (bounds.start as? Number)?.toDouble()
                     val max = (bounds.endInclusive as? Number)?.toDouble()
@@ -415,6 +420,11 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             is Enum<*> -> {
                 val entries = current.javaClass.enumConstants ?: return
                 if (entries.isNotEmpty()) typed.set(entries[(current.ordinal + direction).mod(entries.size)] as Any)
+            }
+            is Color4b -> {
+                val palette = listOf(Color4b(182, 108, 255), Color4b(255, 105, 180), Color4b(80, 190, 255), Color4b(95, 220, 160), Color4b(255, 190, 80), Color4b.WHITE, Color4b(45, 45, 55))
+                val index = palette.indexOfFirst { it.r == current.r && it.g == current.g && it.b == current.b }.let { if (it < 0) 0 else it }
+                typed.set(palette[(index + direction).mod(palette.size)])
             }
             else -> Unit
         }
