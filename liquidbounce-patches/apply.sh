@@ -34,6 +34,15 @@ def replace_once(path, old, new):
     encoding="utf-8"
 )
 
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyAccountSwitcherScreen.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyAccountSwitcherScreen.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyProxyManagerScreen.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyProxyManagerScreen.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+
 # Replace the browser-backed ClickGUI entry point with the native Minecraft screen.
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ModuleClickGui.kt").write_text(
     (root.parent / "customization/liquidbounce-patches/ModuleClickGui.kt").read_text(encoding="utf-8"),
@@ -828,10 +837,16 @@ metadata_text = metadata_path.read_text(encoding="utf-8")
 for old, new in [
     ('"name": "LiquidBounce"', '"name": "ScallyClient"'),
     ('"description": "A free mixin-based injection hacked-client for Minecraft using the Fabric modding toolchain."', '"description": "ScallyClient — native Minecraft client with an integrated ClickGUI."'),
+    ('"authors": [\n    "CCBlueX"\n  ]', '"authors": ["Scally Team"]'),
+    ('"contributors": $contributors', '"contributors": ["Scally Team"]'),
 ]:
     if metadata_text.count(old) != 1:
         raise SystemExit(f"Expected exactly one metadata template field: {old[:50]}")
     metadata_text = metadata_text.replace(old, new, 1)
+metadata_text = metadata_text.replace(
+    '"suggests": {',
+    '"suggests": {\n    "voicechat": "*",'
+)
 metadata_path.write_text(metadata_text, encoding="utf-8")
 
 # Assert that the bundled CEF and browser theme are no longer part of the build.
