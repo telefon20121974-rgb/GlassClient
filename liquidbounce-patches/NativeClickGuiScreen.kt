@@ -70,9 +70,12 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
-        if (x in (left + 250)..(left + 344) && y in (top + 10)..(top + 33)) {
-            client?.setScreen(ScallyHudEditorScreen())
-            return true
+        if (y in (top + 10)..(top + 33)) {
+            when {
+                x in (left + 250)..(left + 344) -> { client?.setScreen(ScallyHudEditorScreen()); return true }
+                x in (left + 352)..(left + 438) -> { client?.setScreen(ScallyProfileScreen(this)); return true }
+                x in (left + 446)..(left + 535) -> { ScallyPerformanceMode.toggle(); return true }
+            }
         }
 
         val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
@@ -84,6 +87,12 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val hudEditorLabel = "HUD EDITOR"
         fill(context, left + 250, top + 10, left + 344, top + 33, 0xAA30213F.toInt())
         context.drawText(textRenderer, Text.literal(hudEditorLabel), left + 260, top + 17, 0xFFD6B8F0.toInt(), false)
+        fill(context, left + 352, top + 10, left + 438, top + 33, 0xAA30213F.toInt())
+        context.drawText(textRenderer, Text.literal("PROFILES"), left + 365, top + 17, 0xFFD6B8F0.toInt(), false)
+        val gamePerfLabel = if (ScallyPerformanceMode.enabled) "PERF: ON" else "PERF: OFF"
+        fill(context, left + 446, top + 10, left + 535, top + 33, if (ScallyPerformanceMode.enabled) 0xCC513080.toInt() else 0x88332642.toInt())
+        context.drawText(textRenderer, Text.literal(gamePerfLabel), left + 458, top + 17,
+            if (ScallyPerformanceMode.enabled) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
         val countText = "${ModuleManager.size} MODULES"
         context.drawText(textRenderer, Text.literal(countText), perfX - textRenderer.getWidth(countText) - 22, top + 17, 0xFFD0BCEB.toInt(), false)
 
