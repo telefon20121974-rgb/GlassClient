@@ -381,7 +381,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                 typed.set((current + direction * 0.05).coerceIn(min, max))
             }
             is Enum<*> -> {
-                val entries = current.declaringClass.enumConstants
+                val entries = current.javaClass.enumConstants ?: return
                 if (entries.isNotEmpty()) typed.set(entries[(current.ordinal + direction).mod(entries.size)] as Any)
             }
             else -> Unit
