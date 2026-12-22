@@ -590,7 +590,7 @@ old_get = """    fun getComponents(id: String?): List<Component> {
     fun updateComponents() {
         // Might be necessary later on.
         // EventManager.callEvent(ComponentsUpdate(null, components))
-        EventManager.callEvent(ComponentsUpdateEvent(ThemeManager.theme.metadata.id, ThemeManager.theme.components))
+        EventManager.callEvent(ComponentsUpdate(ThemeManager.theme.metadata.id, ThemeManager.theme.components))
     }
 """
 new_get = """    fun getComponents(id: String?): List<Component> =
