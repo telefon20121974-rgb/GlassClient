@@ -820,19 +820,14 @@ for disabled_command in ["CommandClientIntegrationSubcommand", "CommandClientThe
 # The invalid subclass mixin was removed; its guarded button hook now lives in MixinScreen.
 
 # The theme reloader is also browser-theme-only; do not register it in native mode.
-replace_once(
-    "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
-    "                resourceManager.registerReloader(ThemeManager.reloader)\n",
-    ""
-)
-replace_once(
-    "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt",
-    "                    ThemeManager.reloader.reload(resourceManager)\n",
-    ""
-)
-liquidbounce_source = (root / "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt").read_text(encoding="utf-8")
+liquidbounce_path = root / "src/main/kotlin/net/ccbluex/liquidbounce/LiquidBounce.kt"
+liquidbounce_source = liquidbounce_path.read_text(encoding="utf-8")
+# LiquidBounce 0.35.0 initializes themes directly in prepareGuiStage; the
+# older reloader hooks are not present in this upstream revision.
+liquidbounce_source = liquidbounce_source.replace("import net.ccbluex.liquidbounce.integration.theme.ThemeManager\n", "")
 if "ThemeManager." in liquidbounce_source:
     raise SystemExit("LiquidBounce startup still references the disabled ThemeManager")
+liquidbounce_path.write_text(liquidbounce_source, encoding="utf-8")
 
 # Remove browser-only command registration and leave a package-only source file.
 client_command = root / "src/main/kotlin/net/ccbluex/liquidbounce/features/command/commands/client/client/CommandClient.kt"
