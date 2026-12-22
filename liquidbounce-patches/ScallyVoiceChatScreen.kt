@@ -17,13 +17,13 @@ class ScallyVoiceChatScreen(private val parent: Screen) : Screen(Text.literal("S
 
         val installed = FabricLoader.getInstance().isModLoaded("voicechat")
         context.fill(left + 16, 96, left + panelWidth - 16, 128, if (installed) 0xAA174A43.toInt() else 0xAA4B3030.toInt())
-        context.drawText(textRenderer, Text.literal(if (installed) "SIMPLE VOICE CHAT  •  DETECTED" else "SIMPLE VOICE CHAT  •  NOT INSTALLED"),
+        context.drawText(textRenderer, Text.literal(if (installed) "SIMPLE VOICE CHAT  •  BUNDLED & LOADED" else "SIMPLE VOICE CHAT  •  NOT LOADED"),
             left + 26, 108, if (installed) 0xFF9FF0D0.toInt() else 0xFFFFC5B8.toInt(), false)
-        context.drawText(textRenderer, Text.literal("Voice transport is provided by the official Simple Voice Chat mod."),
+        context.drawText(textRenderer, Text.literal("Official Simple Voice Chat is bundled inside ScallyClient as a nested Fabric mod."),
             left + 16, 150, 0xFFD8EAF5.toInt(), false)
-        context.drawText(textRenderer, Text.literal("Install the matching Fabric 1.21.8 voicechat mod on this profile."),
+        context.drawText(textRenderer, Text.literal("No separate client-side mod installation is needed."),
             left + 16, 168, 0xFF9BB6C7.toInt(), false)
-        context.drawText(textRenderer, Text.literal("When installed, configure microphone and keybinds in its own settings."),
+        context.drawText(textRenderer, Text.literal("The server must also run a compatible Simple Voice Chat server mod/plugin."),
             left + 16, 186, 0xFF9BB6C7.toInt(), false)
 
         context.fill(left + panelWidth - 106, height - 82, left + panelWidth - 16, height - 52, 0xFF245A79.toInt())
