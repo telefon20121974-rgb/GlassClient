@@ -133,6 +133,8 @@ module_hud_text = module_hud_text.replace(
     "    private val targetHud by boolean(\"TargetHud\", true)\n"
     + "    private val hitMarker by boolean(\"HitMarker\", true)\n"
     + "    private val hitMarkerDuration by int(\"HitMarkerDuration\", 450, 100..1500)\n"
+    + "    private val targetHudOffsetX by int(\"TargetHudOffsetX\", 0, -300..300)\n"
+    + "    private val targetHudOffsetY by int(\"TargetHudOffsetY\", 0, -200..300)\n"
     + "    private val arrayListOffsetX by int(\"ArrayListOffsetX\", 8, 0..200)\n"
     + "    private val arrayListOffsetY by int(\"ArrayListOffsetY\", 8, 0..200)\n"
     + "    private val arrayListSpacing by int(\"ArrayListSpacing\", 11, 8..20)\n"
@@ -140,7 +142,7 @@ module_hud_text = module_hud_text.replace(
     + "    private val coordinatesOffsetY by int(\"CoordinatesOffsetY\", 18, 0..200)\n"
     + "    private var hitMarkerUntil = 0L\n"
     + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
-    + "        if (event.new < event.old && hitMarker) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
+    + "        if (event.new < event.old && hitMarker && (mc.crosshairTarget as? EntityHitResult)?.entity === event.entity) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
     + "    }\n\n"
     + "    private val nativeHudRender = handler<OverlayRenderEvent> { event ->\n",
     1
@@ -153,8 +155,8 @@ val_insert = '''        val context = event.context
             val target = (mc.crosshairTarget as? EntityHitResult)?.entity as? LivingEntity
             if (target != null && target !== player && target.isAlive) {
                 val cardWidth = 154
-                val cardX = (width - cardWidth) / 2
-                val cardY = 34
+                val cardX = ((width - cardWidth) / 2 + targetHudOffsetX).coerceIn(0, (width - cardWidth).coerceAtLeast(0))
+                val cardY = (34 + targetHudOffsetY).coerceIn(0, (height - 58).coerceAtLeast(0))
                 context.fill(cardX, cardY, cardX + cardWidth, cardY + 58, 0xD9141024.toInt())
                 context.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFB66CFF.toInt())
                 context.drawText(mc.textRenderer, target.displayName, cardX + 9, cardY + 7, 0xFFF7EEFF.toInt(), false)
