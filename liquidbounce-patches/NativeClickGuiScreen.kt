@@ -12,6 +12,8 @@ import net.ccbluex.liquidbounce.config.types.nesting.Configurable
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleManager
+import net.ccbluex.liquidbounce.utils.input.InputBind
+import net.minecraft.client.util.InputUtil
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.client.gui.screen.Screen
 import net.minecraft.text.Text
@@ -30,6 +32,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var searchFocused = false
     private var performanceMode = false
     private var draggingValue: Value<*>? = null
+    private var capturingBind = false
 
     private val panelWidth = 1000
     private val panelHeight = 600
@@ -138,6 +141,12 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         } else {
             context.drawText(textRenderer, Text.literal(if (selected.enabled) "ENABLED" else "DISABLED"),
                 settingsStart + 15, top + 80, if (selected.enabled) 0xFFB66CFF.toInt() else 0xFF806B91.toInt(), false)
+            val bindLabel = if (capturingBind) "PRESS A KEY..." else "BIND: ${selected.bind.keyName}"
+            val bindWidth = textRenderer.getWidth(bindLabel)
+            fill(context, left + w - bindWidth - 38, top + 74, left + w - 20, top + 98,
+                if (capturingBind) 0xFF62328C.toInt() else 0xAA30213F.toInt())
+            context.drawText(textRenderer, Text.literal(bindLabel), left + w - bindWidth - 29, top + 82,
+                if (capturingBind) 0xFFFFFFFF.toInt() else 0xFFD6B8F0.toInt(), false)
             val rows = ((h - 145) / rowHeight).coerceAtLeast(1)
             settingScroll = settingScroll.coerceIn(0, (settings.size - rows).coerceAtLeast(0))
             val settingEnd = minOf(settings.size, settingScroll + rows)
@@ -242,6 +251,17 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             return true
         }
 
+        val selected = selectedModule
+        if (selected != null && x >= left + w - 210 && x < left + w - 12 && y in (top + 72)..(top + 100)) {
+            if (button == 1) {
+                selected.bindValue.set(InputBind.UNBOUND)
+                capturingBind = false
+            } else {
+                capturingBind = true
+            }
+            return true
+        }
+
         if (x >= settingsStart && x < left + w - 10 && y >= top + 100 && y < top + h - 34) {
             val row = (y - (top + 112)) / rowHeight
             settings.getOrNull(row + settingScroll)?.let { value ->
@@ -305,6 +325,18 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     }
 
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        if (capturingBind) {
+            if (keyCode == 256) {
+                capturingBind = false
+                return true
+            }
+            selectedModule?.let { module ->
+                val key = if (keyCode == 259) InputUtil.UNKNOWN_KEY else InputUtil.Type.KEYSYM.createFromCode(keyCode)
+                module.bindValue.set(module.bind.copy(boundKey = key))
+            }
+            capturingBind = false
+            return true
+        }
         if (searchFocused) {
             when (keyCode) {
                 256 -> { searchFocused = false; return true }
