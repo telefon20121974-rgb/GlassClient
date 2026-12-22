@@ -63,15 +63,15 @@ class ScallyProfileScreen(private val parent: Screen? = null) : Screen(Text.lite
         context.fill(0, 0, width, height, 0xD9060614.toInt())
         val panelWidth = minOf(560, width - 24)
         val left = (width - panelWidth) / 2
-        context.fill(left - 2, 22, left + panelWidth + 2, height - 22, 0xFF8B45F5.toInt())
+        context.fill(left - 2, 22, left + panelWidth + 2, height - 22, 0xFF5BC8F2.toInt())
         context.fill(left, 24, left + panelWidth, height - 24, 0xF0100C24.toInt())
-        context.fill(left + 1, 25, left + panelWidth - 1, 66, 0xFF1A1230.toInt())
-        context.drawText(textRenderer, Text.literal("SCALLYCLIENT  /  PROFILE MANAGER"), left + 18, 39, 0xFFF4E8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("PROFILE NAME"), left + 18, 82, 0xFFC58BFF.toInt(), false)
+        context.fill(left + 1, 25, left + panelWidth - 1, 66, 0xFF173149.toInt())
+        context.drawText(textRenderer, Text.literal("SCALLY TEAM  /  PROFILE MANAGER"), left + 18, 39, 0xFFF4E8FF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("PROFILE NAME"), left + 18, 82, 0xFF8FD9F5.toInt(), false)
         context.fill(left + 18, 96, left + panelWidth - 18, 122, 0xFF2A1D3C.toInt())
         context.drawText(textRenderer, Text.literal(profileName + (if (System.currentTimeMillis() / 500 % 2 == 0L) "_" else "")),
             left + 27, 105, 0xFFF1E7FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("SAVED PROFILES"), left + 18, 139, 0xFFC58BFF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("SAVED PROFILES"), left + 18, 139, 0xFF8FD9F5.toInt(), false)
 
         val entries = profiles()
         val rowTop = 155
@@ -86,9 +86,9 @@ class ScallyProfileScreen(private val parent: Screen? = null) : Screen(Text.lite
                 if (active) 0xFF563078.toInt() else 0xAA241A35.toInt())
             context.drawText(textRenderer, Text.literal(name), left + 28, y + 7,
                 if (active) 0xFFFFFFFF.toInt() else 0xFFDCC8F0.toInt(), false)
-            context.drawText(textRenderer, Text.literal("ZIP"), left + panelWidth - 48, y + 7, 0xFF9A83B7.toInt(), false)
+            context.drawText(textRenderer, Text.literal("ZIP"), left + panelWidth - 48, y + 7, 0xFF9BB6C7.toInt(), false)
         }
-        if (entries.isEmpty()) context.drawText(textRenderer, Text.literal("No saved profiles yet"), left + 28, rowTop + 8, 0xFF9A83B7.toInt(), false)
+        if (entries.isEmpty()) context.drawText(textRenderer, Text.literal("No saved profiles yet"), left + 28, rowTop + 8, 0xFF9BB6C7.toInt(), false)
 
         val buttonY = height - 104
         val buttons = listOf("SAVE" to 0, "LOAD" to 1, "DELETE" to 2, "BACK" to 3)
@@ -104,7 +104,7 @@ class ScallyProfileScreen(private val parent: Screen? = null) : Screen(Text.lite
             context.drawText(textRenderer, Text.literal(label), x + 12, buttonY + 9,
                 if (enabled) 0xFFF1E7FF.toInt() else 0xFF796D83.toInt(), false)
         }
-        context.drawText(textRenderer, Text.literal(status.take(72)), left + 18, height - 62, 0xFFBCA8D2.toInt(), false)
+        context.drawText(textRenderer, Text.literal(status.take(72)), left + 18, height - 62, 0xFFB8D7E8.toInt(), false)
         context.drawText(textRenderer, Text.literal("ENTER TEXT  •  CLICK A PROFILE  •  ESC TO RETURN"),
             left + 18, height - 43, 0xFF8F7BA8.toInt(), false)
         super.render(context, mouseX, mouseY, delta)
