@@ -70,14 +70,6 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
-        if (y in (top + 10)..(top + 33)) {
-            when {
-                x in (left + 250)..(left + 344) -> { client?.setScreen(ScallyHudEditorScreen()); return true }
-                x in (left + 352)..(left + 438) -> { client?.setScreen(ScallyProfileScreen(this)); return true }
-                x in (left + 446)..(left + 535) -> { ScallyPerformanceMode.toggle(); return true }
-            }
-        }
-
         val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
         val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
         fill(context, perfX - 7, top + 10, left + w - 12, top + 32,
@@ -227,6 +219,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val x = mouseX.toInt()
         val y = mouseY.toInt()
         val scale = w / panelWidth.toFloat()
+
+        if (y in (top + 10)..(top + 33)) {
+            when {
+                x in (left + 250)..(left + 344) -> { client?.setScreen(ScallyHudEditorScreen()); return true }
+                x in (left + 352)..(left + 438) -> { client?.setScreen(ScallyProfileScreen(this)); return true }
+                x in (left + 446)..(left + 535) -> { ScallyPerformanceMode.toggle(); return true }
+            }
+        }
 
         val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
         val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
