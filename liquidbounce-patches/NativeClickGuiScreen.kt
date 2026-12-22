@@ -29,6 +29,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var search = ""
     private var searchFocused = false
     private var performanceMode = false
+    private var draggingValue: Value<*>? = null
 
     private val panelWidth = 1000
     private val panelHeight = 600
@@ -162,8 +163,24 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                     value.valueType == ValueType.CHOICE || value.valueType == ValueType.CHOOSE -> 0xFFFFB2E8.toInt()
                     else -> 0xFFD6A0FF.toInt()
                 }
-                context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y + 4,
-                    color, false)
+                if (value is RangedValue<*> && current.toDoubleOrNull() != null) {
+                    val bounds = value.range
+                    val min = (bounds.start as? Number)?.toDouble()
+                    val max = (bounds.endInclusive as? Number)?.toDouble()
+                    if (min != null && max != null && max > min) {
+                        val sliderLeft = left + w - 190
+                        val sliderRight = left + w - 28
+                        val fraction = ((current.toDouble() - min) / (max - min)).toFloat().coerceIn(0f, 1f)
+                        fill(context, sliderLeft, y + 8, sliderRight, y + 13, 0xFF493653.toInt())
+                        fill(context, sliderLeft, y + 8, sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt(), y + 13, 0xFFB66CFF.toInt())
+                        fill(context, sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt() - 3, y + 5,
+                            sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt() + 3, y + 16, 0xFFFFE9FF.toInt())
+                    } else {
+                        context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y + 4, color, false)
+                    }
+                } else {
+                    context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y + 4, color, false)
+                }
             }
             context.drawText(textRenderer, Text.literal("LEFT CLICK: CHANGE  •  RIGHT CLICK: DECREASE"),
                 settingsStart + 15, top + h - 25, 0xFF9A83B7.toInt(), false)
@@ -227,11 +244,55 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         if (x >= settingsStart && x < left + w - 10 && y >= top + 100 && y < top + h - 34) {
             val row = (y - (top + 112)) / rowHeight
-            settings.getOrNull(row + settingScroll)?.let { changeValue(it, button == 1) }
+            settings.getOrNull(row + settingScroll)?.let { value ->
+                if (value is RangedValue<*> && value.get() is Number && button == 0) {
+                    draggingValue = value
+                    updateSlider(value, mouseX, settingsStart, left + w - 10)
+                } else {
+                    changeValue(value, button == 1)
+                }
+            }
             return true
         }
         searchFocused = false
         return super.mouseClicked(mouseX, mouseY, button)
+    }
+
+    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+        val value = draggingValue
+        if (value != null && button == 0) {
+            val left = (width - minOf(panelWidth, width - 24)) / 2
+            val w = minOf(panelWidth, width - 24)
+            val settingsStart = left + ((400 * (w / panelWidth.toFloat())).toInt())
+            updateSlider(value, mouseX, settingsStart, left + w - 10)
+            return true
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+    }
+
+    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        if (button == 0) draggingValue = null
+        return super.mouseReleased(mouseX, mouseY, button)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun updateSlider(value: Value<*>, mouseX: Double, panelLeft: Int, panelRight: Int) {
+        val ranged = value as? RangedValue<*> ?: return
+        val current = value.get() as? Number ?: return
+        val min = (ranged.range.start as? Number)?.toDouble() ?: return
+        val max = (ranged.range.endInclusive as? Number)?.toDouble() ?: return
+        if (max <= min) return
+        val sliderLeft = panelRight - 190
+        val sliderRight = panelRight - 28
+        val fraction = ((mouseX - sliderLeft) / (sliderRight - sliderLeft)).coerceIn(0.0, 1.0)
+        val next = min + (max - min) * fraction
+        val typed = value as Value<Any>
+        when (current) {
+            is Int -> typed.set(next.toInt().coerceIn(min.toInt(), max.toInt()))
+            is Float -> typed.set(next.toFloat().coerceIn(min.toFloat(), max.toFloat()))
+            is Double -> typed.set(next.coerceIn(min, max))
+            is Long -> typed.set(next.toLong().coerceIn(min.toLong(), max.toLong()))
+        }
     }
 
     override fun charTyped(chr: Char, modifiers: Int): Boolean {
