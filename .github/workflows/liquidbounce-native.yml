@@ -5,7 +5,7 @@ name: Build ScallyClient
 
 on:
   push:
-    branches: [liquidbounce-native]
+    branches: [scallyclient-1.21.4]
   workflow_dispatch:
 
 concurrency:
@@ -25,11 +25,11 @@ jobs:
         with:
           path: customization
 
-      - name: Checkout original LiquidBounce 0.35.2
+      - name: Checkout original LiquidBounce 0.35.0
         uses: actions/checkout@v4
         with:
           repository: CCBlueX/LiquidBounce
-          ref: v0.35.2
+          ref: v0.35.0
           path: liquidbounce
 
       - name: Set up Java 21
@@ -75,12 +75,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find liquidbounce/build/libs -maxdepth 1 -type f -name 'liquidbounce-*.jar' ! -name '*sources*' -exec cp {} dist/ScallyClient-1.21.8.jar \;
-          test -s dist/ScallyClient-1.21.8.jar
+          find liquidbounce/build/libs -maxdepth 1 -type f -name 'liquidbounce-*.jar' ! -name '*sources*' -exec cp {} dist/ScallyClient-1.21.4.jar \;
+          test -s dist/ScallyClient-1.21.4.jar
           # Fail if the remapped JAR has a dangling reference to a missing nested class.
           python3 - <<'PY'
           from zipfile import ZipFile
-          jar = "dist/ScallyClient-1.21.8.jar"
+          jar = "dist/ScallyClient-1.21.4.jar"
           required = [
               "net/ccbluex/liquidbounce/features/module/modules/misc/nameprotect/ModuleNameProtect.class",
               "net/ccbluex/liquidbounce/features/module/modules/misc/nameprotect/ModuleNameProtect$ReplaceFriendNames.class",
@@ -98,7 +98,7 @@ jobs:
           import re
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
-          jar = Path("dist/ScallyClient-1.21.8.jar")
+          jar = Path("dist/ScallyClient-1.21.4.jar")
           # Match complete path/name components only. A raw substring check for
           # "cef" also matches the legitimate class name "ReplaceFriendNames".
           forbidden_pattern = re.compile(r"(^|[/._-])(browser|cef|mcef|chromium|jcef)([/._-]|$)")
@@ -119,20 +119,20 @@ jobs:
           print(f"Removed {len(removed)} browser-related archive entries.")
           PY
           # Bundle the official Fabric Simple Voice Chat mod as a Fabric nested JAR.
-          # Version is pinned to a stable 1.21.8 release; checksum comes from Modrinth API.
+          # Version is pinned to Simple Voice Chat 2.6.22 for Minecraft 1.21.4; checksum comes from Modrinth API.
           python3 - <<'PY'
           import hashlib, json, urllib.request
           from io import BytesIO
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
           
-          version_id = "CR71OhWv"  # Simple Voice Chat Fabric 1.21.8-2.6.22 (stable)
+          version_id = "8kxVjTds"  # Simple Voice Chat Fabric 1.21.4-2.6.22 (stable)
           api = f"https://api.modrinth.com/v2/version/{version_id}"
           request = urllib.request.Request(api, headers={"User-Agent": "ScallyClient/1.0 (build pipeline)"})
           with urllib.request.urlopen(request, timeout=30) as response:
               version = json.load(response)
-          if "1.21.8" not in version.get("game_versions", []) or "fabric" not in version.get("loaders", []):
-              raise SystemExit("Pinned Simple Voice Chat build is not Fabric/1.21.8 compatible")
+          if "1.21.4" not in version.get("game_versions", []) or "fabric" not in version.get("loaders", []):
+              raise SystemExit("Pinned Simple Voice Chat build is not Fabric/1.21.4 compatible")
           primary = next((item for item in version["files"] if item.get("primary")), version["files"][0])
           request = urllib.request.Request(primary["url"], headers={"User-Agent": "ScallyClient/1.0 (build pipeline)"})
           with urllib.request.urlopen(request, timeout=60) as response:
@@ -141,8 +141,8 @@ jobs:
           actual = hashlib.sha512(voicechat).hexdigest()
           if actual != expected:
               raise SystemExit("Simple Voice Chat SHA-512 verification failed")
-          nested_path = "META-INF/jars/simple-voice-chat-fabric-1.21.8.jar"
-          jar = Path("dist/ScallyClient-1.21.8.jar")
+          nested_path = "META-INF/jars/simple-voice-chat-fabric-1.21.4.jar"
+          jar = Path("dist/ScallyClient-1.21.4.jar")
           temporary = jar.with_suffix(".nested.jar")
           with ZipFile(jar, "r") as source, ZipFile(temporary, "w", ZIP_DEFLATED) as target:
               metadata = None
@@ -172,11 +172,11 @@ jobs:
                   raise SystemExit("Embedded JAR is not Simple Voice Chat")
           print(f"Embedded verified Simple Voice Chat {version['version_number']} ({len(voicechat)} bytes)")
           PY
-          unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
+          unzip -t dist/ScallyClient-1.21.4.jar >/dev/null
           python3 - <<'PY'
           import re
           from zipfile import ZipFile
-          jar = "dist/ScallyClient-1.21.8.jar"
+          jar = "dist/ScallyClient-1.21.4.jar"
           forbidden_pattern = re.compile(r"(^|[/._-])(browser|cef|mcef|chromium|jcef)([/._-]|$)")
           with ZipFile(jar) as archive:
               unexpected = [
@@ -196,10 +196,10 @@ jobs:
                   raise SystemExit("NameProtect ReplaceFriendNames class missing after filtering")
           print("NameProtect ReplaceFriendNames class verified in final JAR.")
           PY
-          unzip -l dist/ScallyClient-1.21.8.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | sed -n '1,5p'
+          unzip -l dist/ScallyClient-1.21.4.jar | grep -E 'net/ccbluex/liquidbounce/features/module/modules/' | sed -n '1,5p'
       - uses: actions/upload-artifact@v4
         with:
-          name: scallyclient-minecraft-1.21.8
-          path: dist/ScallyClient-1.21.8.jar
+          name: scallyclient-minecraft-1.21.4
+          path: dist/ScallyClient-1.21.4.jar
           if-no-files-found: error
           retention-days: 14
