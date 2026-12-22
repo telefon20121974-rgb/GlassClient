@@ -70,12 +70,20 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
+        if (x in (left + 250)..(left + 344) && y in (top + 10)..(top + 33)) {
+            client?.setScreen(ScallyHudEditorScreen())
+            return true
+        }
+
         val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
         val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
         fill(context, perfX - 7, top + 10, left + w - 12, top + 32,
             if (performanceMode) 0xCC513080.toInt() else 0x88332642.toInt())
         context.drawText(textRenderer, Text.literal(perfLabel), perfX, top + 17,
             if (performanceMode) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
+        val hudEditorLabel = "HUD EDITOR"
+        fill(context, left + 250, top + 10, left + 344, top + 33, 0xAA30213F.toInt())
+        context.drawText(textRenderer, Text.literal(hudEditorLabel), left + 260, top + 17, 0xFFD6B8F0.toInt(), false)
         val countText = "${ModuleManager.size} MODULES"
         context.drawText(textRenderer, Text.literal(countText), perfX - textRenderer.getWidth(countText) - 22, top + 17, 0xFFD0BCEB.toInt(), false)
 
