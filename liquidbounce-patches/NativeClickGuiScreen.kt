@@ -6,7 +6,6 @@ package net.ccbluex.liquidbounce.features.module.modules.render
 
 import net.ccbluex.liquidbounce.config.types.Value
 import net.ccbluex.liquidbounce.config.types.nesting.Configurable
-import net.ccbluex.liquidbounce.event.events.MouseButtonEvent
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
 import net.ccbluex.liquidbounce.features.module.ModuleManager
@@ -25,9 +24,9 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var settingScroll = 0
     private var settings: List<Value<*>> = emptyList()
 
-    private val panelWidth = 760
-    private val panelHeight = 450
-    private val rowHeight = 27
+    private val panelWidth = 1000
+    private val panelHeight = 600
+    private val rowHeight = 36
 
     private fun fill(context: DrawContext, x1: Int, y1: Int, x2: Int, y2: Int, color: Int) {
         context.fill(x1, y1, x2, y2, color)
@@ -50,86 +49,90 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val listEnd = left + (390 * scale).toInt()
         val settingsStart = left + (400 * scale).toInt()
 
-        fill(context, 0, 0, width, height, 0xB8070D18.toInt())
+        fill(context, 0, 0, width, height, 0xD9060614.toInt())
         // Layered translucent surfaces create a glass-like depth using native DrawContext.
-        panel(context, left - 3, top - 3, w + 6, h + 6, 0xD90B1422.toInt(), 0x886DAED6.toInt())
-        panel(context, left, top, w, h, 0xE8172638.toInt(), 0xCC426D91.toInt())
-        fill(context, left + 1, top + 1, left + w - 1, top + 43, 0xE91A3047.toInt())
-        fill(context, left + 14, top + 42, left + w - 14, top + 43, 0x665BADEB.toInt())
+        panel(context, left - 3, top - 3, w + 6, h + 6, 0xE5100C24.toInt(), 0xCC8B45F5.toInt())
+        panel(context, left, top, w, h, 0xEE100D20.toInt(), 0xDD6C35C9.toInt())
+        fill(context, left + 1, top + 1, left + w - 1, top + 43, 0xF31A1230.toInt())
+        fill(context, left + 14, top + 42, left + w - 14, top + 43, 0x995F22B8.toInt())
 
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFF75C8F5.toInt(), false)
+        context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
         val countText = "${ModuleManager.size} MODULES  •  RIGHT SHIFT"
-        context.drawText(textRenderer, Text.literal(countText), left + w - textRenderer.getWidth(countText) - 18, top + 16, 0xFF9FB8CE.toInt(), false)
+        context.drawText(textRenderer, Text.literal(countText), left + w - textRenderer.getWidth(countText) - 18, top + 16, 0xFFD0BCEB.toInt(), false)
 
         // Category rail
-        panel(context, left + 10, top + 52, 120, h - 64, 0xB9122030.toInt(), 0x664E789B.toInt())
+        panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x886E3AA8.toInt())
         Category.entries.forEachIndexed { index, item ->
             val y = top + 62 + index * 36
             if (y + 27 < top + h - 8) {
                 val active = item == category
                 val hovered = mouseX in (left + 14)..(left + 126) && mouseY in (y - 5)..(y + 25)
                 if (active) {
-                    fill(context, left + 15, y - 5, left + 125, y + 25, 0xCC28618A.toInt())
-                    fill(context, left + 15, y - 5, left + 18, y + 25, 0xFF73D6FF.toInt())
-                } else if (hovered) fill(context, left + 15, y - 5, left + 125, y + 25, 0x554C789B)
+                    fill(context, left + 15, y - 5, left + 125, y + 25, 0xDD5620A8.toInt())
+                    fill(context, left + 15, y - 5, left + 18, y + 25, 0xFFFF8BFF.toInt())
+                } else if (hovered) fill(context, left + 15, y - 5, left + 125, y + 25, 0x554C2370)
                 context.drawText(textRenderer, Text.literal(item.choiceName), left + 26, y + 4,
                     if (active) 0xFFFFFFFF.toInt() else 0xFFB8C9D9.toInt(), false)
             }
         }
 
         // Module list
-        panel(context, listStart, top + 52, listEnd - listStart, h - 64, 0xB9101D2B.toInt(), 0x66517FA2.toInt())
-        context.drawText(textRenderer, Text.literal(category.choiceName.uppercase()), listStart + 13, top + 62, 0xFF79D0FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("MODULES"), listStart + 13, top + 76, 0xFF718DA5.toInt(), false)
-        val visibleRows = ((h - 120) / rowHeight).coerceAtLeast(1)
+        panel(context, listStart, top + 52, listEnd - listStart, h - 64, 0xD9100C20.toInt(), 0x886E3AA8.toInt())
+        context.drawText(textRenderer, Text.literal(category.choiceName.uppercase()), listStart + 13, top + 62, 0xFFC58BFF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("MODULES"), listStart + 13, top + 76, 0xFF9A83B7.toInt(), false)
+        val visibleRows = ((h - 145) / rowHeight).coerceAtLeast(1)
         moduleScroll = moduleScroll.coerceIn(0, (categoryModules.size - visibleRows).coerceAtLeast(0))
         val moduleEnd = minOf(categoryModules.size, moduleScroll + visibleRows)
         for (moduleIndex in moduleScroll until moduleEnd) {
             val module = categoryModules[moduleIndex]
             val index = moduleIndex - moduleScroll
-            val y = top + 96 + index * rowHeight
-            val hovered = mouseX in (listStart + 7)..(listEnd - 7) && mouseY in (y - 4)..(y + 20)
+            val y = top + 108 + index * rowHeight
+            val hovered = mouseX in (listStart + 7)..(listEnd - 7) && mouseY in (y - 5)..(y + 29)
             val active = module == selectedModule
-            if (active) fill(context, listStart + 7, y - 4, listEnd - 7, y + 22, 0xAA285477.toInt())
-            else if (hovered) fill(context, listStart + 7, y - 4, listEnd - 7, y + 22, 0x554C789B)
-            val stateColor = if (module.enabled) 0xFF65E0B0.toInt() else 0xFF65798D.toInt()
-            fill(context, listStart + 15, y + 5, listStart + 23, y + 13, stateColor)
-            context.drawText(textRenderer, Text.literal(module.name), listStart + 32, y + 3,
-                if (module.enabled) 0xFFF0FFF8.toInt() else 0xFFD0DCE7.toInt(), false)
-            if (active) context.drawText(textRenderer, Text.literal("›"), listEnd - 19, y + 2, 0xFF8AD9FF.toInt(), false)
+            if (active) fill(context, listStart + 7, y - 5, listEnd - 7, y + 29, 0xBB4B187E.toInt())
+            else if (hovered) fill(context, listStart + 7, y - 5, listEnd - 7, y + 29, 0x554C2370)
+            fill(context, listStart + 12, y + 30, listEnd - 12, y + 31, 0x333D2850)
+            val stateColor = if (module.enabled) 0xFFB66CFF.toInt() else 0xFF59466B.toInt()
+            fill(context, listStart + 15, y + 7, listStart + 19, y + 21, stateColor)
+            context.drawText(textRenderer, Text.literal(module.name), listStart + 30, y + 2,
+                if (module.enabled) 0xFFFFF5FF.toInt() else 0xFFE0D4F0.toInt(), false)
+            val toggleLeft = listEnd - 48
+            fill(context, toggleLeft, y + 4, toggleLeft + 34, y + 24, if (module.enabled) 0xFF8B35D6.toInt() else 0xFF34243F.toInt())
+            fill(context, if (module.enabled) toggleLeft + 18 else toggleLeft + 3, y + 7, if (module.enabled) toggleLeft + 30 else toggleLeft + 15, y + 21, 0xFFF8EEFF.toInt())
+            if (active) fill(context, listEnd - 8, y + 9, listEnd - 5, y + 19, 0xFFFF9BFF.toInt())
         }
         val footer = "${categoryModules.size} IN CATEGORY"
         context.drawText(textRenderer, Text.literal(footer), listStart + 13, top + h - 25, 0xFF71899F.toInt(), false)
 
         // Settings panel
-        panel(context, settingsStart, top + 52, left + w - 10 - settingsStart, h - 64, 0xB9101D2B.toInt(), 0x66517FA2.toInt())
+        panel(context, settingsStart, top + 52, left + w - 10 - settingsStart, h - 64, 0xD9100C20.toInt(), 0x886E3AA8.toInt())
         val selected = selectedModule
-        context.drawText(textRenderer, Text.literal(selected?.name ?: "SELECT A MODULE"), settingsStart + 15, top + 62, 0xFF8AD6FF.toInt(), false)
+        context.drawText(textRenderer, Text.literal(selected?.name ?: "SELECT A MODULE"), settingsStart + 15, top + 62, 0xFFC58BFF.toInt(), false)
         if (selected == null) {
             context.drawText(textRenderer, Text.literal("Right-click a module to open its settings."), settingsStart + 15, top + 100, 0xFF9EB2C5.toInt(), false)
-            context.drawText(textRenderer, Text.literal("Left-click a module to toggle it."), settingsStart + 15, top + 118, 0xFF718DA5.toInt(), false)
+            context.drawText(textRenderer, Text.literal("Left-click a module to toggle it."), settingsStart + 15, top + 118, 0xFF9A83B7.toInt(), false)
         } else {
             context.drawText(textRenderer, Text.literal(if (selected.enabled) "ENABLED" else "DISABLED"),
-                settingsStart + 15, top + 80, if (selected.enabled) 0xFF65E0B0.toInt() else 0xFF899BAE.toInt(), false)
-            val rows = ((h - 135) / rowHeight).coerceAtLeast(1)
+                settingsStart + 15, top + 80, if (selected.enabled) 0xFFB66CFF.toInt() else 0xFF806B91.toInt(), false)
+            val rows = ((h - 145) / rowHeight).coerceAtLeast(1)
             settingScroll = settingScroll.coerceIn(0, (settings.size - rows).coerceAtLeast(0))
             val settingEnd = minOf(settings.size, settingScroll + rows)
             for (settingIndex in settingScroll until settingEnd) {
                 val value = settings[settingIndex]
                 val index = settingIndex - settingScroll
-                val y = top + 105 + index * rowHeight
+                val y = top + 112 + index * rowHeight
                 val hovered = mouseX >= settingsStart + 8 && mouseX < left + w - 18 && mouseY in (y - 5)..(y + 19)
-                if (hovered) fill(context, settingsStart + 8, y - 5, left + w - 18, y + 20, 0x554C789B)
+                if (hovered) fill(context, settingsStart + 8, y - 5, left + w - 18, y + 20, 0x554C2370)
                 val current = runCatching { value.get().toString() }.getOrDefault("—")
                 context.drawText(textRenderer, Text.literal(value.name.take(22)), settingsStart + 15, y,
-                    0xFFD8E5F0.toInt(), false)
+                    0xFFEADFF5.toInt(), false)
                 val shown = current.take(18)
                 context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y,
-                    0xFF8FD5FF.toInt(), false)
+                    0xFFD6A0FF.toInt(), false)
             }
             context.drawText(textRenderer, Text.literal("LEFT CLICK: CHANGE  •  RIGHT CLICK: DECREASE"),
-                settingsStart + 15, top + h - 25, 0xFF718DA5.toInt(), false)
+                settingsStart + 15, top + h - 25, 0xFF9A83B7.toInt(), false)
         }
         super.render(context, mouseX, mouseY, delta)
     }
@@ -158,8 +161,8 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val listStart = left + (140 * scale).toInt()
         val listEnd = left + (390 * scale).toInt()
         val settingsStart = left + (400 * scale).toInt()
-        if (x in listStart..listEnd && y >= top + 92 && y < top + h - 34) {
-            val row = (y - (top + 96)) / rowHeight
+        if (x in listStart..listEnd && y >= top + 100 && y < top + h - 34) {
+            val row = (y - (top + 108)) / rowHeight
             val module = categoryModules.getOrNull(moduleScroll + row)
             if (module != null) {
                 if (button == 1) {
@@ -174,7 +177,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         }
 
         if (x >= settingsStart && x < left + w - 10 && y >= top + 100 && y < top + h - 34) {
-            val row = (y - (top + 105)) / rowHeight
+            val row = (y - (top + 112)) / rowHeight
             settings.getOrNull(row + settingScroll)?.let { changeValue(it, button == 1) }
             return true
         }
