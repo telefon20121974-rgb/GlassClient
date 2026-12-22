@@ -41,7 +41,7 @@ class ScallyHudEditorScreen : Screen(Text.literal("ScallyClient HUD Editor")) {
         context.fill(0, 0, width, height, 0x99050912.toInt())
         context.fill(12, 12, width - 12, 48, 0xE51A122B.toInt())
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT  /  HUD EDITOR"), 24, 25, 0xFFF4E8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal(DRAG TO MOVE  •  SCROLL TO SCALE  •  ESC TO CLOSE), 24, 58, 0xFFBCA8D2.toInt(), false)
+        context.drawText(textRenderer, Text.literal("DRAG TO MOVE  •  SCROLL TO SCALE  •  ESC TO CLOSE"), 24, 58, 0xFFBCA8D2.toInt(), false)
 
         val listX = width - 150 - number("ArrayListOffsetX")
         val listY = 92 + number("ArrayListOffsetY")
