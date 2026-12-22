@@ -5,6 +5,8 @@
 package net.ccbluex.liquidbounce.features.module.modules.render
 
 import net.ccbluex.liquidbounce.config.types.Value
+import net.ccbluex.liquidbounce.config.types.ValueType
+import net.ccbluex.liquidbounce.config.types.RangedValue
 import net.ccbluex.liquidbounce.config.types.nesting.Configurable
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
@@ -25,6 +27,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var settings: List<Value<*>> = emptyList()
     private var search = ""
     private var searchFocused = false
+    private var performanceMode = false
 
     private val panelWidth = 1000
     private val panelHeight = 600
@@ -37,7 +40,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private fun panel(context: DrawContext, x: Int, y: Int, w: Int, h: Int, color: Int, edge: Int) {
         fill(context, x, y, x + w, y + h, edge)
         fill(context, x + 1, y + 1, x + w - 1, y + h - 1, color)
-        fill(context, x + 8, y + 1, x + w - 8, y + 2, 0x287DDCFF)
+        if (!performanceMode) fill(context, x + 8, y + 1, x + w - 8, y + 2, 0x287DDCFF)
     }
 
     override fun render(context: DrawContext, mouseX: Int, mouseY: Int, delta: Float) {
@@ -61,8 +64,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
-        val countText = "${ModuleManager.size} MODULES  •  RIGHT SHIFT"
-        context.drawText(textRenderer, Text.literal(countText), left + w - textRenderer.getWidth(countText) - 18, top + 16, 0xFFD0BCEB.toInt(), false)
+        val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
+        val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
+        fill(context, perfX - 7, top + 10, left + w - 12, top + 32,
+            if (performanceMode) 0xCC513080.toInt() else 0x88332642.toInt())
+        context.drawText(textRenderer, Text.literal(perfLabel), perfX, top + 17,
+            if (performanceMode) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
+        val countText = "${ModuleManager.size} MODULES"
+        context.drawText(textRenderer, Text.literal(countText), perfX - textRenderer.getWidth(countText) - 22, top + 17, 0xFFD0BCEB.toInt(), false)
 
         // Category rail
         panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x886E3AA8.toInt())
@@ -137,11 +146,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                 val hovered = mouseX >= settingsStart + 8 && mouseX < left + w - 18 && mouseY in (y - 5)..(y + 19)
                 if (hovered) fill(context, settingsStart + 8, y - 5, left + w - 18, y + 20, 0x554C2370)
                 val current = runCatching { value.get().toString() }.getOrDefault("—")
-                context.drawText(textRenderer, Text.literal(value.name.take(22)), settingsStart + 15, y,
+                context.drawText(textRenderer, Text.literal(value.name.take(24)), settingsStart + 15, y,
                     0xFFEADFF5.toInt(), false)
-                val shown = current.take(18)
-                context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y,
-                    0xFFD6A0FF.toInt(), false)
+                context.drawText(textRenderer, Text.literal(value.valueType.name.replace('_', ' ')),
+                    settingsStart + 15, y + 12, 0xFF8F7BA8.toInt(), false)
+                val shown = current.take(24)
+                val color = if (value.valueType == ValueType.BOOLEAN && current == "true") 0xFF9FE6C2.toInt() else 0xFFD6A0FF.toInt()
+                context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y + 4,
+                    color, false)
             }
             context.drawText(textRenderer, Text.literal("LEFT CLICK: CHANGE  •  RIGHT CLICK: DECREASE"),
                 settingsStart + 15, top + h - 25, 0xFF9A83B7.toInt(), false)
@@ -157,6 +169,13 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val x = mouseX.toInt()
         val y = mouseY.toInt()
         val scale = w / panelWidth.toFloat()
+
+        val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
+        val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
+        if (x >= perfX - 7 && x <= left + w - 12 && y in (top + 10)..(top + 32)) {
+            performanceMode = !performanceMode
+            return true
+        }
 
         if (x in (left + 14)..(left + 130) && y >= top + 57 && y < top + h - 10) {
             val index = (y - (top + 57)) / 36
@@ -257,12 +276,29 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private fun changeValue(value: Value<*>, decrease: Boolean) {
         val typed = value as Value<Any>
         val current = value.get()
-        val step = if (decrease) -1 else 1
+        val direction = if (decrease) -1 else 1
+        val bounds = (value as? RangedValue<*>)?.range
         when (current) {
             is Boolean -> typed.set(!current)
-            is Int -> typed.set(current + step)
-            is Float -> typed.set(current + (if (decrease) -0.05f else 0.05f))
-            is Double -> typed.set(current + (if (decrease) -0.05 else 0.05))
+            is Int -> {
+                val min = (bounds?.start as? Number)?.toInt() ?: Int.MIN_VALUE
+                val max = (bounds?.endInclusive as? Number)?.toInt() ?: Int.MAX_VALUE
+                typed.set((current + direction).coerceIn(min, max))
+            }
+            is Float -> {
+                val min = (bounds?.start as? Number)?.toFloat() ?: -Float.MAX_VALUE
+                val max = (bounds?.endInclusive as? Number)?.toFloat() ?: Float.MAX_VALUE
+                typed.set((current + direction * 0.05f).coerceIn(min, max))
+            }
+            is Double -> {
+                val min = (bounds?.start as? Number)?.toDouble() ?: -Double.MAX_VALUE
+                val max = (bounds?.endInclusive as? Number)?.toDouble() ?: Double.MAX_VALUE
+                typed.set((current + direction * 0.05).coerceIn(min, max))
+            }
+            is Enum<*> -> {
+                val entries = current.declaringClass.enumConstants
+                if (entries.isNotEmpty()) typed.set(entries[(current.ordinal + direction).mod(entries.size)] as Any)
+            }
             else -> Unit
         }
     }
