@@ -204,3 +204,5 @@ jobs:
           path: dist/ScallyClient-1.21.4.jar
           if-no-files-found: error
           retention-days: 14
+
+# Re-run after adapting theme cleanup to upstream 0.35.0 startup layout.
