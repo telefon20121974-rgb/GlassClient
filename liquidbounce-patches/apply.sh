@@ -19,6 +19,12 @@ def replace_once(path, old, new):
         raise SystemExit(f"Expected exactly one occurrence in {path}, got {count}")
     file.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+# Install the native drag-and-drop HUD editor.
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyHudEditorScreen.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyHudEditorScreen.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+
 # Replace the browser-backed ClickGUI entry point with the native Minecraft screen.
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ModuleClickGui.kt").write_text(
     (root.parent / "customization/liquidbounce-patches/ModuleClickGui.kt").read_text(encoding="utf-8"),
@@ -133,13 +139,13 @@ module_hud_text = module_hud_text.replace(
     "    private val targetHud by boolean(\"TargetHud\", true)\n"
     + "    private val hitMarker by boolean(\"HitMarker\", true)\n"
     + "    private val hitMarkerDuration by int(\"HitMarkerDuration\", 450, 100..1500)\n"
-    + "    private val targetHudOffsetX by int(\"TargetHudOffsetX\", 0, -300..300)\n"
-    + "    private val targetHudOffsetY by int(\"TargetHudOffsetY\", 0, -200..300)\n"
-    + "    private val arrayListOffsetX by int(\"ArrayListOffsetX\", 8, 0..200)\n"
-    + "    private val arrayListOffsetY by int(\"ArrayListOffsetY\", 8, 0..200)\n"
-    + "    private val arrayListSpacing by int(\"ArrayListSpacing\", 11, 8..20)\n"
-    + "    private val coordinatesOffsetX by int(\"CoordinatesOffsetX\", 7, 0..200)\n"
-    + "    private val coordinatesOffsetY by int(\"CoordinatesOffsetY\", 18, 0..200)\n"
+    + "    val targetHudOffsetX by int(\"TargetHudOffsetX\", 0, -300..300)\n"
+    + "    val targetHudOffsetY by int(\"TargetHudOffsetY\", 0, -200..300)\n"
+    + "    val arrayListOffsetX by int(\"ArrayListOffsetX\", 8, 0..200)\n"
+    + "    val arrayListOffsetY by int(\"ArrayListOffsetY\", 8, 0..200)\n"
+    + "    val arrayListSpacing by int(\"ArrayListSpacing\", 11, 8..20)\n"
+    + "    val coordinatesOffsetX by int(\"CoordinatesOffsetX\", 7, 0..200)\n"
+    + "    val coordinatesOffsetY by int(\"CoordinatesOffsetY\", 18, 0..200)\n"
     + "    private var hitMarkerUntil = 0L\n"
     + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
     + "        if (event.new < event.old && hitMarker && (mc.crosshairTarget as? EntityHitResult)?.entity === event.entity) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
