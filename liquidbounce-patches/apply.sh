@@ -19,6 +19,67 @@ def replace_once(path, old, new):
         raise SystemExit(f"Expected exactly one occurrence in {path}, got {count}")
     file.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+# Add Pulse-style target card and confirmed hit marker to the native HUD.
+module_hud_text = module_hud.read_text(encoding="utf-8")
+module_hud_text = module_hud_text.replace(
+    "import net.ccbluex.liquidbounce.event.events.OverlayRenderEvent\n",
+    "import net.ccbluex.liquidbounce.event.events.OverlayRenderEvent\n"
+    + "import net.ccbluex.liquidbounce.event.events.EntityHealthUpdateEvent\n"
+    + "import net.minecraft.entity.LivingEntity\n"
+    + "import net.minecraft.util.hit.EntityHitResult\n"
+    + "import net.minecraft.text.Text\n",
+    1
+)
+module_hud_text = module_hud_text.replace(
+    "    private val nativeHudRender = handler<OverlayRenderEvent> { event ->\n",
+    "    private val targetHud by boolean(\"TargetHud\", true)\n"
+    + "    private val hitMarker by boolean(\"HitMarker\", true)\n"
+    + "    private val hitMarkerDuration by int(\"HitMarkerDuration\", 450, 100..1500)\n"
+    + "    private var hitMarkerUntil = 0L\n"
+    + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
+    + "        if (event.new < event.old && hitMarker) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
+    + "    }\n\n"
+    + "    private val nativeHudRender = handler<OverlayRenderEvent> { event ->\n",
+    1
+)
+val_anchor = "        val context = event.context\n        val width = mc.window.scaledWidth\n"
+val_insert = '''        val context = event.context
+        val width = mc.window.scaledWidth
+        val height = mc.window.scaledHeight
+        if (targetHud) {
+            val target = (mc.crosshairTarget as? EntityHitResult)?.entity as? LivingEntity
+            if (target != null && target !== player && target.isAlive) {
+                val cardWidth = 154
+                val cardX = (width - cardWidth) / 2
+                val cardY = 34
+                context.fill(cardX, cardY, cardX + cardWidth, cardY + 48, 0xD9141024.toInt())
+                context.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFB66CFF.toInt())
+                context.drawText(mc.textRenderer, target.displayName, cardX + 9, cardY + 7, 0xFFF7EEFF.toInt(), false)
+                val health = target.health.coerceAtLeast(0f)
+                val maxHealth = target.maxHealth.coerceAtLeast(1f)
+                context.drawText(mc.textRenderer, Text.literal("%.1f / %.1f HP".format(health, maxHealth)), cardX + 9, cardY + 22, 0xFFDCC8F0.toInt(), false)
+                context.fill(cardX + 9, cardY + 37, cardX + cardWidth - 9, cardY + 42, 0xFF392B45.toInt())
+                context.fill(cardX + 9, cardY + 37, cardX + 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), cardY + 42, 0xFFB66CFF.toInt())
+            }
+        }
+        if (hitMarker && System.currentTimeMillis() < hitMarkerUntil) {
+            val cx = width / 2
+            val cy = height / 2
+            val color = 0xFFFFD6FF.toInt()
+            context.fill(cx - 7, cy - 7, cx - 2, cy - 6, color)
+            context.fill(cx - 7, cy - 7, cx - 6, cy - 2, color)
+            context.fill(cx + 2, cy - 7, cx + 7, cy - 6, color)
+            context.fill(cx + 6, cy - 7, cx + 7, cy - 2, color)
+            context.fill(cx - 7, cy + 6, cx - 2, cy + 7, color)
+            context.fill(cx - 7, cy + 2, cx - 6, cy + 7, color)
+            context.fill(cx + 2, cy + 6, cx + 7, cy + 7, color)
+            context.fill(cx + 6, cy + 2, cx + 7, cy + 7, color)
+        }
+'''
+if val_anchor not in module_hud_text: raise SystemExit("Native HUD render anchor missing")
+module_hud_text = module_hud_text.replace(val_anchor, val_insert, 1)
+module_hud.write_text(module_hud_text, encoding="utf-8")
+
 # Replace the browser-backed ClickGUI entry point with the native Minecraft screen.
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ModuleClickGui.kt").write_text(
     (root.parent / "customization/liquidbounce-patches/ModuleClickGui.kt").read_text(encoding="utf-8"),
