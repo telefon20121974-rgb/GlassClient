@@ -43,6 +43,11 @@ def replace_once(path, old, new):
     encoding="utf-8"
 )
 
+(root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ScallyVoiceChatScreen.kt").write_text(
+    (root.parent / "customization/liquidbounce-patches/ScallyVoiceChatScreen.kt").read_text(encoding="utf-8"),
+    encoding="utf-8"
+)
+
 # Replace the browser-backed ClickGUI entry point with the native Minecraft screen.
 (root / "src/main/kotlin/net/ccbluex/liquidbounce/features/module/modules/render/ModuleClickGui.kt").write_text(
     (root.parent / "customization/liquidbounce-patches/ModuleClickGui.kt").read_text(encoding="utf-8"),
