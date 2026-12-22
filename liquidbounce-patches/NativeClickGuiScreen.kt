@@ -34,10 +34,22 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var performanceMode = false
     private var draggingValue: Value<*>? = null
     private var capturingBind = false
+    private var cachedSearch = ""
+    private var cachedCategory: Category? = null
+    private var cachedFilteredModules: List<ClientModule> = emptyList()
 
     private val panelWidth = 820
     private val panelHeight = 500
     private val rowHeight = 31
+
+    private fun filteredModules(): List<ClientModule> {
+        if (cachedSearch != search || cachedCategory != category) {
+            cachedSearch = search
+            cachedCategory = category
+            cachedFilteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
+        }
+        return cachedFilteredModules
+    }
 
     private fun fill(context: DrawContext, x1: Int, y1: Int, x2: Int, y2: Int, color: Int) {
         context.fill(x1, y1, x2, y2, color)
@@ -59,7 +71,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val listStart = left + (140 * scale).toInt()
         val listEnd = left + (390 * scale).toInt()
         val settingsStart = left + (400 * scale).toInt()
-        val filteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
+        val filteredModules = filteredModules()
 
         val now = System.nanoTime() / 1_000_000_000.0
         val pulse = ((kotlin.math.sin(now * 0.85) + 1.0) * 0.5).toFloat()
@@ -93,7 +105,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val gamePerfLabel = if (ScallyPerformanceMode.enabled) "PERF: ON" else "PERF: OFF"
         fill(context, left + 446, top + 10, left + 535, top + 33, if (ScallyPerformanceMode.enabled) 0xCC513080.toInt() else 0x88332642.toInt())
         context.drawText(textRenderer, Text.literal(gamePerfLabel), left + 458, top + 17,
-            if (ScallyPerformanceMode.enabled) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
+            if (ScallyPerformanceMode.enabled) 0xFFB7F0FF.toInt() else 0xFFB8A7CA.toInt(), false)
         fill(context, left + 545, top + 10, left + 625, top + 33, 0xAA18364A.toInt())
         context.drawText(textRenderer, Text.literal("ACCOUNTS"), left + 553, top + 17, 0xFFD8F4FF.toInt(), false)
         fill(context, left + 632, top + 10, left + 710, top + 33, 0xAA18364A.toInt())
@@ -163,7 +175,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             context.drawText(textRenderer, Text.literal("Click the module search field and type"), settingsStart + 115, top + 205, 0xFFE0D4F0.toInt(), false)
         } else {
             context.drawText(textRenderer, Text.literal(if (selected.enabled) "ENABLED" else "DISABLED"),
-                settingsStart + 15, top + 80, if (selected.enabled) 0xFFB66CFF.toInt() else 0xFF806B91.toInt(), false)
+                settingsStart + 15, top + 80, if (selected.enabled) 0xFF77D7FF.toInt() else 0xFF806B91.toInt(), false)
             val bindLabel = if (capturingBind) "PRESS A KEY..." else "BIND: ${selected.bind.keyName}"
             val bindWidth = textRenderer.getWidth(bindLabel)
             fill(context, left + w - bindWidth - 38, top + 74, left + w - 20, top + 98,
@@ -243,7 +255,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             }
         }
 
-        val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
+        val perfLabel = if (performanceMode) "UI FX: LOW" else "UI FX: HIGH"
         val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
         if (x >= perfX - 7 && x <= left + w - 12 && y in (top + 10)..(top + 32)) {
             performanceMode = !performanceMode
@@ -274,7 +286,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         if (x in listStart..listEnd && y >= top + 124 && y < top + h - 34) {
             searchFocused = false
             val row = (y - (top + 132)) / rowHeight
-            val filteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
+            val filteredModules = filteredModules()
             val module = filteredModules.getOrNull(moduleScroll + row)
             if (module != null) {
                 if (button == 1) {
