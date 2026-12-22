@@ -118,6 +118,60 @@ jobs:
           temporary.replace(jar)
           print(f"Removed {len(removed)} browser-related archive entries.")
           PY
+          # Bundle the official Fabric Simple Voice Chat mod as a Fabric nested JAR.
+          # Version is pinned to a stable 1.21.8 release; checksum comes from Modrinth API.
+          python3 - <<'PY'
+          import hashlib, json, urllib.request
+          from io import BytesIO
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          
+          version_id = "CR71OhWv"  # Simple Voice Chat Fabric 1.21.8-2.6.22 (stable)
+          api = f"https://api.modrinth.com/v2/version/{version_id}"
+          request = urllib.request.Request(api, headers={"User-Agent": "ScallyClient/1.0 (build pipeline)"})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              version = json.load(response)
+          if "1.21.8" not in version.get("game_versions", []) or "fabric" not in version.get("loaders", []):
+              raise SystemExit("Pinned Simple Voice Chat build is not Fabric/1.21.8 compatible")
+          primary = next((item for item in version["files"] if item.get("primary")), version["files"][0])
+          request = urllib.request.Request(primary["url"], headers={"User-Agent": "ScallyClient/1.0 (build pipeline)"})
+          with urllib.request.urlopen(request, timeout=60) as response:
+              voicechat = response.read()
+          expected = primary["hashes"]["sha512"]
+          actual = hashlib.sha512(voicechat).hexdigest()
+          if actual != expected:
+              raise SystemExit("Simple Voice Chat SHA-512 verification failed")
+          nested_path = "META-INF/jars/simple-voice-chat-fabric-1.21.8.jar"
+          jar = Path("dist/ScallyClient-1.21.8.jar")
+          temporary = jar.with_suffix(".nested.jar")
+          with ZipFile(jar, "r") as source, ZipFile(temporary, "w", ZIP_DEFLATED) as target:
+              metadata = None
+              for item in source.infolist():
+                  data = source.read(item.filename)
+                  if item.filename == "fabric.mod.json":
+                      metadata = json.loads(data.decode("utf-8"))
+                      nested = metadata.setdefault("jars", [])
+                      nested[:] = [entry for entry in nested if entry.get("file") != nested_path]
+                      nested.append({"file": nested_path})
+                      data = json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8")
+                  target.writestr(item, data)
+              if metadata is None:
+                  raise SystemExit("fabric.mod.json missing from final ScallyClient archive")
+              target.writestr(nested_path, voicechat)
+          temporary.replace(jar)
+          with ZipFile(jar) as archive:
+              metadata = json.loads(archive.read("fabric.mod.json").decode("utf-8"))
+              if not any(entry.get("file") == nested_path for entry in metadata.get("jars", [])):
+                  raise SystemExit("Nested Simple Voice Chat declaration missing")
+              nested_bytes = archive.read(nested_path)
+          with ZipFile(BytesIO(nested_bytes)) as nested_archive:
+              if "fabric.mod.json" not in nested_archive.namelist():
+                  raise SystemExit("Embedded Simple Voice Chat JAR is invalid")
+              nested_metadata = json.loads(nested_archive.read("fabric.mod.json").decode("utf-8"))
+              if nested_metadata.get("id") != "voicechat":
+                  raise SystemExit("Embedded JAR is not Simple Voice Chat")
+          print(f"Embedded verified Simple Voice Chat {version['version_number']} ({len(voicechat)} bytes)")
+          PY
           unzip -t dist/ScallyClient-1.21.8.jar >/dev/null
           python3 - <<'PY'
           import re
