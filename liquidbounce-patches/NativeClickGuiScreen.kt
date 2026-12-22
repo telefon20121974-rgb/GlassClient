@@ -7,6 +7,7 @@ package net.ccbluex.liquidbounce.features.module.modules.render
 import net.ccbluex.liquidbounce.config.types.Value
 import net.ccbluex.liquidbounce.config.types.ValueType
 import net.ccbluex.liquidbounce.config.types.RangedValue
+import net.ccbluex.liquidbounce.config.types.nesting.ChoiceConfigurable
 import net.ccbluex.liquidbounce.config.types.nesting.Configurable
 import net.ccbluex.liquidbounce.features.module.Category
 import net.ccbluex.liquidbounce.features.module.ClientModule
@@ -145,13 +146,22 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                 val y = top + 112 + index * rowHeight
                 val hovered = mouseX >= settingsStart + 8 && mouseX < left + w - 18 && mouseY in (y - 5)..(y + 19)
                 if (hovered) fill(context, settingsStart + 8, y - 5, left + w - 18, y + 20, 0x554C2370)
-                val current = runCatching { value.get().toString() }.getOrDefault("—")
+                val current = runCatching {
+                    when (value) {
+                        is ChoiceConfigurable<*> -> value.activeChoice.choiceName
+                        else -> value.get().toString()
+                    }
+                }.getOrDefault("—")
                 context.drawText(textRenderer, Text.literal(value.name.take(24)), settingsStart + 15, y,
                     0xFFEADFF5.toInt(), false)
                 context.drawText(textRenderer, Text.literal(value.valueType.name.replace('_', ' ')),
                     settingsStart + 15, y + 12, 0xFF8F7BA8.toInt(), false)
                 val shown = current.take(24)
-                val color = if (value.valueType == ValueType.BOOLEAN && current == "true") 0xFF9FE6C2.toInt() else 0xFFD6A0FF.toInt()
+                val color = when {
+                    value.valueType == ValueType.BOOLEAN && current == "true" -> 0xFF9FE6C2.toInt()
+                    value.valueType == ValueType.CHOICE || value.valueType == ValueType.CHOOSE -> 0xFFFFB2E8.toInt()
+                    else -> 0xFFD6A0FF.toInt()
+                }
                 context.drawText(textRenderer, Text.literal(shown), left + w - textRenderer.getWidth(shown) - 27, y + 4,
                     color, false)
             }
@@ -264,8 +274,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val result = mutableListOf<Value<*>>()
         fun visit(configurable: Configurable) {
             configurable.inner.forEach { value ->
-                if (value is Configurable) visit(value)
-                else if (!value.notAnOption) result += value
+                if (value is ChoiceConfigurable<*>) {
+                    result += value
+                    visit(value.activeChoice)
+                } else if (value is Configurable) {
+                    visit(value)
+                } else if (!value.notAnOption) {
+                    result += value
+                }
             }
         }
         visit(module)
@@ -278,6 +294,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val current = value.get()
         val direction = if (decrease) -1 else 1
         val bounds = (value as? RangedValue<*>)?.range
+        if (value is ChoiceConfigurable<*>) {
+            val choices = value.choices
+            if (choices.isNotEmpty()) {
+                val index = choices.indexOf(value.activeChoice).coerceAtLeast(0)
+                value.setByString(choices[(index + direction).mod(choices.size)].choiceName)
+            }
+            return
+        }
         when (current) {
             is Boolean -> typed.set(!current)
             is Int -> {
