@@ -23,6 +23,8 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var moduleScroll = 0
     private var settingScroll = 0
     private var settings: List<Value<*>> = emptyList()
+    private var search = ""
+    private var searchFocused = false
 
     private val panelWidth = 1000
     private val panelHeight = 600
@@ -48,6 +50,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val listStart = left + (140 * scale).toInt()
         val listEnd = left + (390 * scale).toInt()
         val settingsStart = left + (400 * scale).toInt()
+        val filteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
 
         fill(context, 0, 0, width, height, 0xD9060614.toInt())
         // Layered translucent surfaces create a glass-like depth using native DrawContext.
@@ -80,14 +83,17 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         // Module list
         panel(context, listStart, top + 52, listEnd - listStart, h - 64, 0xD9100C20.toInt(), 0x886E3AA8.toInt())
         context.drawText(textRenderer, Text.literal(category.choiceName.uppercase()), listStart + 13, top + 62, 0xFFC58BFF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("MODULES"), listStart + 13, top + 76, 0xFF9A83B7.toInt(), false)
-        val visibleRows = ((h - 145) / rowHeight).coerceAtLeast(1)
-        moduleScroll = moduleScroll.coerceIn(0, (categoryModules.size - visibleRows).coerceAtLeast(0))
-        val moduleEnd = minOf(categoryModules.size, moduleScroll + visibleRows)
+        context.drawText(textRenderer, Text.literal("MODULE LIBRARY"), listStart + 13, top + 76, 0xFF9A83B7.toInt(), false)
+        fill(context, listStart + 10, top + 91, listEnd - 10, top + 119, if (searchFocused) 0xFF39254F.toInt() else 0xAA241A35.toInt())
+        val searchLabel = if (search.isEmpty()) "SEARCH MODULES  /  TYPE TO FILTER" else "SEARCH  /  $search"
+        context.drawText(textRenderer, Text.literal(searchLabel), listStart + 19, top + 101, 0xFFC58BFF.toInt(), false)
+        val visibleRows = ((h - 177) / rowHeight).coerceAtLeast(1)
+        moduleScroll = moduleScroll.coerceIn(0, (filteredModules.size - visibleRows).coerceAtLeast(0))
+        val moduleEnd = minOf(filteredModules.size, moduleScroll + visibleRows)
         for (moduleIndex in moduleScroll until moduleEnd) {
-            val module = categoryModules[moduleIndex]
+            val module = filteredModules[moduleIndex]
             val index = moduleIndex - moduleScroll
-            val y = top + 108 + index * rowHeight
+            val y = top + 132 + index * rowHeight
             val hovered = mouseX in (listStart + 7)..(listEnd - 7) && mouseY in (y - 5)..(y + 29)
             val active = module == selectedModule
             if (active) fill(context, listStart + 7, y - 5, listEnd - 7, y + 29, 0xBB4B187E.toInt())
@@ -102,7 +108,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             fill(context, if (module.enabled) toggleLeft + 18 else toggleLeft + 3, y + 7, if (module.enabled) toggleLeft + 30 else toggleLeft + 15, y + 21, 0xFFF8EEFF.toInt())
             if (active) fill(context, listEnd - 8, y + 9, listEnd - 5, y + 19, 0xFFFF9BFF.toInt())
         }
-        val footer = "${categoryModules.size} IN CATEGORY"
+        val footer = "${filteredModules.size} MATCHING MODULES  ·  ${categoryModules.count { it.enabled }} ACTIVE"
         context.drawText(textRenderer, Text.literal(footer), listStart + 13, top + h - 25, 0xFF71899F.toInt(), false)
 
         // Settings panel
@@ -110,8 +116,14 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val selected = selectedModule
         context.drawText(textRenderer, Text.literal(selected?.name ?: "SELECT A MODULE"), settingsStart + 15, top + 62, 0xFFC58BFF.toInt(), false)
         if (selected == null) {
-            context.drawText(textRenderer, Text.literal("Right-click a module to open its settings."), settingsStart + 15, top + 100, 0xFF9EB2C5.toInt(), false)
-            context.drawText(textRenderer, Text.literal("Left-click a module to toggle it."), settingsStart + 15, top + 118, 0xFF9A83B7.toInt(), false)
+            context.drawText(textRenderer, Text.literal("MODULE INSPECTOR  /  READY"), settingsStart + 15, top + 100, 0xFFC58BFF.toInt(), false)
+            fill(context, settingsStart + 15, top + 124, left + w - 24, top + 125, 0x664E3670)
+            context.drawText(textRenderer, Text.literal("LEFT CLICK"), settingsStart + 15, top + 151, 0xFFFF9BFF.toInt(), false)
+            context.drawText(textRenderer, Text.literal("Toggle a module on or off"), settingsStart + 115, top + 151, 0xFFE0D4F0.toInt(), false)
+            context.drawText(textRenderer, Text.literal("RIGHT CLICK"), settingsStart + 15, top + 178, 0xFFC58BFF.toInt(), false)
+            context.drawText(textRenderer, Text.literal("Inspect its settings"), settingsStart + 115, top + 178, 0xFFE0D4F0.toInt(), false)
+            context.drawText(textRenderer, Text.literal("SEARCH"), settingsStart + 15, top + 205, 0xFFC58BFF.toInt(), false)
+            context.drawText(textRenderer, Text.literal("Click the module search field and type"), settingsStart + 115, top + 205, 0xFFE0D4F0.toInt(), false)
         } else {
             context.drawText(textRenderer, Text.literal(if (selected.enabled) "ENABLED" else "DISABLED"),
                 settingsStart + 15, top + 80, if (selected.enabled) 0xFFB66CFF.toInt() else 0xFF806B91.toInt(), false)
@@ -154,6 +166,8 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                 settings = emptyList()
                 moduleScroll = 0
                 categoryModules = modulesFor(it)
+                search = ""
+                searchFocused = false
             }
             return true
         }
@@ -161,9 +175,15 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val listStart = left + (140 * scale).toInt()
         val listEnd = left + (390 * scale).toInt()
         val settingsStart = left + (400 * scale).toInt()
-        if (x in listStart..listEnd && y >= top + 100 && y < top + h - 34) {
-            val row = (y - (top + 108)) / rowHeight
-            val module = categoryModules.getOrNull(moduleScroll + row)
+        if (x in (listStart + 10)..(listEnd - 10) && y in (top + 91)..(top + 119)) {
+            searchFocused = true
+            return true
+        }
+        if (x in listStart..listEnd && y >= top + 124 && y < top + h - 34) {
+            searchFocused = false
+            val row = (y - (top + 132)) / rowHeight
+            val filteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
+            val module = filteredModules.getOrNull(moduleScroll + row)
             if (module != null) {
                 if (button == 1) {
                     selectedModule = module
@@ -181,14 +201,36 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             settings.getOrNull(row + settingScroll)?.let { changeValue(it, button == 1) }
             return true
         }
+        searchFocused = false
         return super.mouseClicked(mouseX, mouseY, button)
+    }
+
+    override fun charTyped(chr: Char, modifiers: Int): Boolean {
+        if (searchFocused && !Character.isISOControl(chr)) {
+            search += chr
+            moduleScroll = 0
+            return true
+        }
+        return super.charTyped(chr, modifiers)
+    }
+
+    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        if (searchFocused) {
+            when (keyCode) {
+                256 -> { searchFocused = false; return true }
+                259 -> { if (search.isNotEmpty()) search = search.dropLast(1); moduleScroll = 0; return true }
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers)
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontalAmount: Double, verticalAmount: Double): Boolean {
         val left = (width - minOf(panelWidth, width - 24)) / 2
         val delta = if (verticalAmount > 0) -1 else if (verticalAmount < 0) 1 else 0
         if (mouseX < left + 395) {
-            moduleScroll = (moduleScroll + delta).coerceIn(0, (categoryModules.size - 1).coerceAtLeast(0))
+            val filteredSize = categoryModules.count { it.name.contains(search, ignoreCase = true) }
+            val visibleRows = ((minOf(panelHeight, height - 24) - 177) / rowHeight).coerceAtLeast(1)
+            moduleScroll = (moduleScroll + delta).coerceIn(0, (filteredSize - visibleRows).coerceAtLeast(0))
         } else {
             settingScroll = (settingScroll + delta).coerceIn(0, (settings.size - 1).coerceAtLeast(0))
         }
