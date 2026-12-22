@@ -35,9 +35,9 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
     private var draggingValue: Value<*>? = null
     private var capturingBind = false
 
-    private val panelWidth = 1000
-    private val panelHeight = 600
-    private val rowHeight = 36
+    private val panelWidth = 820
+    private val panelHeight = 500
+    private val rowHeight = 31
 
     private fun fill(context: DrawContext, x1: Int, y1: Int, x2: Int, y2: Int, color: Int) {
         context.fill(x1, y1, x2, y2, color)
@@ -61,21 +61,30 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         val settingsStart = left + (400 * scale).toInt()
         val filteredModules = categoryModules.filter { it.name.contains(search, ignoreCase = true) }
 
-        fill(context, 0, 0, width, height, 0xD9060614.toInt())
+        val now = System.nanoTime() / 1_000_000_000.0
+        val pulse = ((kotlin.math.sin(now * 0.85) + 1.0) * 0.5).toFloat()
+        fill(context, 0, 0, width, height, 0xE8070916.toInt())
+        // Lightweight animated aurora layers: no framebuffer copies or per-frame allocations.
+        val drift = ((now * 13.0) % (width + 360)).toInt() - 180
+        fill(context, drift, 0, drift + 190, height, 0x102F8DFF)
+        fill(context, width - drift / 2 - 150, 0, width - drift / 2 + 110, height, 0x102C5BCE)
+        fill(context, 0, (height * (0.18 + pulse * 0.08)).toInt(), width, (height * (0.19 + pulse * 0.08)).toInt(), 0x183A9DDB)
         // Layered translucent surfaces create a glass-like depth using native DrawContext.
-        panel(context, left - 3, top - 3, w + 6, h + 6, 0xE5100C24.toInt(), 0xCC8B45F5.toInt())
-        panel(context, left, top, w, h, 0xEE100D20.toInt(), 0xDD6C35C9.toInt())
-        fill(context, left + 1, top + 1, left + w - 1, top + 43, 0xF31A1230.toInt())
-        fill(context, left + 14, top + 42, left + w - 14, top + 43, 0x995F22B8.toInt())
+        panel(context, left - 3, top - 3, w + 6, h + 6, 0xE5101427.toInt(), 0xCC68C8FF.toInt())
+        panel(context, left, top, w, h, 0xF00D1425.toInt(), 0xDD527FBF.toInt())
+        fill(context, left + 1, top + 1, left + w - 1, top + 43, 0xF0182940.toInt())
+        fill(context, left + 14, top + 42, left + w - 14, top + 43, 0x9969D8FF.toInt())
+        val shineX = left + 18 + ((w - 36) * ((now * 0.18) % 1.0)).toInt()
+        fill(context, shineX, top + 42, minOf(shineX + 52, left + w - 14), top + 43, 0xFFE7FBFF.toInt())
 
-        context.drawText(textRenderer, Text.literal("SCALLYCLIENT"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFFC58BFF.toInt(), false)
-        val perfLabel = if (performanceMode) "LOW FX: ON" else "LOW FX: OFF"
+        context.drawText(textRenderer, Text.literal("SCALLY"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFF8FD9F5.toInt(), false)
+        val perfLabel = if (performanceMode) "UI FX: LOW" else "UI FX: HIGH"
         val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
         fill(context, perfX - 7, top + 10, left + w - 12, top + 32,
             if (performanceMode) 0xCC513080.toInt() else 0x88332642.toInt())
         context.drawText(textRenderer, Text.literal(perfLabel), perfX, top + 17,
-            if (performanceMode) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
+            if (performanceMode) 0xFFB7F0FF.toInt() else 0xFFB8A7CA.toInt(), false)
         val hudEditorLabel = "HUD EDITOR"
         fill(context, left + 250, top + 10, left + 344, top + 33, 0xAA30213F.toInt())
         context.drawText(textRenderer, Text.literal(hudEditorLabel), left + 260, top + 17, 0xFFD6B8F0.toInt(), false)
@@ -85,11 +94,15 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         fill(context, left + 446, top + 10, left + 535, top + 33, if (ScallyPerformanceMode.enabled) 0xCC513080.toInt() else 0x88332642.toInt())
         context.drawText(textRenderer, Text.literal(gamePerfLabel), left + 458, top + 17,
             if (ScallyPerformanceMode.enabled) 0xFFFF9BFF.toInt() else 0xFFB8A7CA.toInt(), false)
+        fill(context, left + 545, top + 10, left + 625, top + 33, 0xAA18364A.toInt())
+        context.drawText(textRenderer, Text.literal("ACCOUNTS"), left + 553, top + 17, 0xFFD8F4FF.toInt(), false)
+        fill(context, left + 632, top + 10, left + 710, top + 33, 0xAA18364A.toInt())
+        context.drawText(textRenderer, Text.literal("PROXIES"), left + 640, top + 17, 0xFFD8F4FF.toInt(), false)
         val countText = "${ModuleManager.size} MODULES"
         context.drawText(textRenderer, Text.literal(countText), perfX - textRenderer.getWidth(countText) - 22, top + 17, 0xFFD0BCEB.toInt(), false)
 
         // Category rail
-        panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x886E3AA8.toInt())
+        panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x885B9AB8.toInt())
         Category.entries.forEachIndexed { index, item ->
             val y = top + 62 + index * 36
             if (y + 27 < top + h - 8) {
@@ -108,7 +121,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         panel(context, listStart, top + 52, listEnd - listStart, h - 64, 0xD9100C20.toInt(), 0x886E3AA8.toInt())
         context.drawText(textRenderer, Text.literal(category.choiceName.uppercase()), listStart + 13, top + 62, 0xFFC58BFF.toInt(), false)
         context.drawText(textRenderer, Text.literal("MODULE LIBRARY"), listStart + 13, top + 76, 0xFF9A83B7.toInt(), false)
-        fill(context, listStart + 10, top + 91, listEnd - 10, top + 119, if (searchFocused) 0xFF39254F.toInt() else 0xAA241A35.toInt())
+        fill(context, listStart + 10, top + 91, listEnd - 10, top + 119, if (searchFocused) 0xFF203C52.toInt() else 0xAA241A35.toInt())
         val searchLabel = if (search.isEmpty()) "SEARCH MODULES  /  TYPE TO FILTER" else "SEARCH  /  $search"
         context.drawText(textRenderer, Text.literal(searchLabel), listStart + 19, top + 101, 0xFFC58BFF.toInt(), false)
         val visibleRows = ((h - 177) / rowHeight).coerceAtLeast(1)
@@ -123,12 +136,12 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             if (active) fill(context, listStart + 7, y - 5, listEnd - 7, y + 29, 0xBB4B187E.toInt())
             else if (hovered) fill(context, listStart + 7, y - 5, listEnd - 7, y + 29, 0x554C2370)
             fill(context, listStart + 12, y + 30, listEnd - 12, y + 31, 0x333D2850)
-            val stateColor = if (module.enabled) 0xFFB66CFF.toInt() else 0xFF59466B.toInt()
+            val stateColor = if (module.enabled) 0xFF77D7FF.toInt() else 0xFF59466B.toInt()
             fill(context, listStart + 15, y + 7, listStart + 19, y + 21, stateColor)
             context.drawText(textRenderer, Text.literal(module.name), listStart + 30, y + 2,
                 if (module.enabled) 0xFFFFF5FF.toInt() else 0xFFE0D4F0.toInt(), false)
             val toggleLeft = listEnd - 48
-            fill(context, toggleLeft, y + 4, toggleLeft + 34, y + 24, if (module.enabled) 0xFF8B35D6.toInt() else 0xFF34243F.toInt())
+            fill(context, toggleLeft, y + 4, toggleLeft + 34, y + 24, if (module.enabled) 0xFF347EA8.toInt() else 0xFF34243F.toInt())
             fill(context, if (module.enabled) toggleLeft + 18 else toggleLeft + 3, y + 7, if (module.enabled) toggleLeft + 30 else toggleLeft + 15, y + 21, 0xFFF8EEFF.toInt())
             if (active) fill(context, listEnd - 8, y + 9, listEnd - 5, y + 19, 0xFFFF9BFF.toInt())
         }
@@ -194,7 +207,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
                         val sliderLeft = left + w - 190
                         val sliderRight = left + w - 28
                         val fraction = ((current.toDouble() - min) / (max - min)).toFloat().coerceIn(0f, 1f)
-                        fill(context, sliderLeft, y + 8, sliderRight, y + 13, 0xFF493653.toInt())
+                        fill(context, sliderLeft, y + 8, sliderRight, y + 13, 0xFF28485C.toInt())
                         fill(context, sliderLeft, y + 8, sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt(), y + 13, 0xFFB66CFF.toInt())
                         fill(context, sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt() - 3, y + 5,
                             sliderLeft + ((sliderRight - sliderLeft) * fraction).toInt() + 3, y + 16, 0xFFFFE9FF.toInt())
