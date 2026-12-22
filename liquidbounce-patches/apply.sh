@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Native ScallyClient compatibility patch set for LiquidBounce 0.35.2.
 # Includes the searchable native glass ClickGUI customization.
-# Build includes typed settings rows, nested choice modes, and low-effects GUI rendering.
+# Build includes typed settings rows, nested choice modes, and corrected native header click handling.
 set -euo pipefail
 ROOT="${1:?pass LiquidBounce checkout directory}"
 python3 - "$ROOT" <<'PY'
