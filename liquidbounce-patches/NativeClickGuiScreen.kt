@@ -91,12 +91,11 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         context.drawText(textRenderer, Text.literal("SCALLY"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFF8FD9F5.toInt(), false)
-        val perfLabel = if (performanceMode) "UI FX: LOW" else "UI FX: HIGH"
-        val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
-        fill(context, perfX - 7, top + 10, left + w - 12, top + 32,
-            if (performanceMode) 0xCC513080.toInt() else 0x88332642.toInt())
+        val perfLabel = if (performanceMode) "FX LOW" else "FX HIGH"
+        val perfX = left + w - 51
+        fill(context, perfX - 4, top + 10, left + w - 12, top + 32, 0xAA18364A.toInt())
         context.drawText(textRenderer, Text.literal(perfLabel), perfX, top + 17,
-            if (performanceMode) 0xFFB7F0FF.toInt() else 0xFFB8A7CA.toInt(), false)
+            if (performanceMode) 0xFFB7F0FF.toInt() else 0xFFD8F4FF.toInt(), false)
         val hudEditorLabel = "HUD EDITOR"
         fill(context, left + 250, top + 10, left + 344, top + 33, 0xAA30213F.toInt())
         context.drawText(textRenderer, Text.literal(hudEditorLabel), left + 260, top + 17, 0xFFD6B8F0.toInt(), false)
@@ -110,8 +109,10 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         context.drawText(textRenderer, Text.literal("ACCOUNTS"), left + 553, top + 17, 0xFFD8F4FF.toInt(), false)
         fill(context, left + 632, top + 10, left + 710, top + 33, 0xAA18364A.toInt())
         context.drawText(textRenderer, Text.literal("PROXIES"), left + 640, top + 17, 0xFFD8F4FF.toInt(), false)
+        fill(context, left + 714, top + 10, left + 760, top + 33, 0xAA18364A.toInt())
+        context.drawText(textRenderer, Text.literal("VOICE"), left + 720, top + 17, 0xFFD8F4FF.toInt(), false)
         val countText = "${ModuleManager.size} MODULES"
-        context.drawText(textRenderer, Text.literal(countText), perfX - textRenderer.getWidth(countText) - 22, top + 17, 0xFFD0BCEB.toInt(), false)
+        context.drawText(textRenderer, Text.literal(countText), left + 155, top + 17, 0xFFD0BCEB.toInt(), false)
 
         // Category rail
         panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x885B9AB8.toInt())
@@ -249,15 +250,15 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
             when {
                 x in (left + 545)..(left + 625) -> { client?.setScreen(ScallyAccountSwitcherScreen(this)); return true }
                 x in (left + 632)..(left + 710) -> { client?.setScreen(ScallyProxyManagerScreen(this)); return true }
+                x in (left + 714)..(left + 760) -> { client?.setScreen(ScallyVoiceChatScreen(this)); return true }
                 x in (left + 250)..(left + 344) -> { client?.setScreen(ScallyHudEditorScreen()); return true }
                 x in (left + 352)..(left + 438) -> { client?.setScreen(ScallyProfileScreen(this)); return true }
                 x in (left + 446)..(left + 535) -> { ScallyPerformanceMode.toggle(); return true }
             }
         }
 
-        val perfLabel = if (performanceMode) "UI FX: LOW" else "UI FX: HIGH"
-        val perfX = left + w - textRenderer.getWidth(perfLabel) - 24
-        if (x >= perfX - 7 && x <= left + w - 12 && y in (top + 10)..(top + 32)) {
+        val perfX = left + w - 51
+        if (x >= perfX - 4 && x <= left + w - 12 && y in (top + 10)..(top + 32)) {
             performanceMode = !performanceMode
             return true
         }
