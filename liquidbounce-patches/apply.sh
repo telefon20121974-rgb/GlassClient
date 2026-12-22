@@ -81,7 +81,7 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
     }
 
     private val nativeHudRender = handler<OverlayRenderEvent> { event ->
-        if (!enabled || !inGame || mc.options.hudHidden) return@handler
+        if (!enabled || mc.player == null || mc.world == null || mc.options.hudHidden) return@handler
 
         val context = event.context
         val width = mc.window.scaledWidth
