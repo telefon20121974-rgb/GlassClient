@@ -75,6 +75,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
 
         val now = System.nanoTime() / 1_000_000_000.0
         val pulse = ((kotlin.math.sin(now * 0.85) + 1.0) * 0.5).toFloat()
+        if (!performanceMode) renderBackground(context, mouseX, mouseY, delta)
         fill(context, 0, 0, width, height, 0xE8070916.toInt())
         // Lightweight animated aurora layers: no framebuffer copies or per-frame allocations.
         val drift = ((now * 13.0) % (width + 360)).toInt() - 180
@@ -90,7 +91,7 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         fill(context, shineX, top + 42, minOf(shineX + 52, left + w - 14), top + 43, 0xFFE7FBFF.toInt())
 
         context.drawText(textRenderer, Text.literal("SCALLY"), left + 20, top + 15, 0xFFF1F8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("NATIVE  /  1.21.8"), left + 132, top + 16, 0xFF8FD9F5.toInt(), false)
+        context.drawText(textRenderer, Text.literal("TEAM  /  1.21.8"), left + 82, top + 16, 0xFF8FD9F5.toInt(), false)
         val perfLabel = if (performanceMode) "FX LOW" else "FX HIGH"
         val perfX = left + w - 51
         fill(context, perfX - 4, top + 10, left + w - 12, top + 32, 0xAA18364A.toInt())
@@ -111,8 +112,6 @@ class ScallyClickGuiScreen : Screen(Text.literal("ScallyClient")) {
         context.drawText(textRenderer, Text.literal("PROXIES"), left + 640, top + 17, 0xFFD8F4FF.toInt(), false)
         fill(context, left + 714, top + 10, left + 760, top + 33, 0xAA18364A.toInt())
         context.drawText(textRenderer, Text.literal("VOICE"), left + 720, top + 17, 0xFFD8F4FF.toInt(), false)
-        val countText = "${ModuleManager.size} MODULES"
-        context.drawText(textRenderer, Text.literal(countText), left + 155, top + 17, 0xFFD0BCEB.toInt(), false)
 
         // Category rail
         panel(context, left + 10, top + 52, 120, h - 64, 0xD9141028.toInt(), 0x885B9AB8.toInt())
