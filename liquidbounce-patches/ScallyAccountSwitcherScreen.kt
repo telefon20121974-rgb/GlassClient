@@ -1,6 +1,7 @@
 package net.ccbluex.liquidbounce.features.module.modules.render
 
 import net.ccbluex.liquidbounce.features.account.AccountManager
+import net.ccbluex.liquidbounce.utils.client.browseUrl
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.client.gui.screen.Screen
 import net.minecraft.text.Text
@@ -43,6 +44,8 @@ class ScallyAccountSwitcherScreen(private val parent: Screen) : Screen(Text.lite
             left + 22, inputY + 8, 0xFFEAF8FF.toInt(), false)
         context.fill(left + 14, inputY + 34, left + 150, inputY + 61, 0xFF245A79.toInt())
         context.drawText(textRenderer, Text.literal("ADD + LOGIN"), left + 26, inputY + 43, 0xFFFFFFFF.toInt(), false)
+        context.fill(left + 158, inputY + 34, left + 310, inputY + 61, 0xFF245A79.toInt())
+        context.drawText(textRenderer, Text.literal("MICROSOFT"), left + 190, inputY + 43, 0xFFFFFFFF.toInt(), false)
         context.fill(left + panelWidth - 106, inputY + 34, left + panelWidth - 14, inputY + 61, 0xFF263B4C.toInt())
         context.drawText(textRenderer, Text.literal("BACK"), left + panelWidth - 82, inputY + 43, 0xFFEAF8FF.toInt(), false)
         context.drawText(textRenderer, Text.literal(status.take(60)), left + 16, height - 58, 0xFFB8D7E8.toInt(), false)
@@ -72,6 +75,14 @@ class ScallyAccountSwitcherScreen(private val parent: Screen) : Screen(Text.lite
                     AccountManager.loginCrackedAccount(username.trim())
                     status = "Added and logged in: ${username.trim()}"
                 }
+                return true
+            }
+            if (mouseX.toInt() in (left + 158)..(left + 310)) {
+                AccountManager.newMicrosoftAccount { url ->
+                    browseUrl(url)
+                    status = "Finish Microsoft sign-in in your browser"
+                }
+                status = "Starting Microsoft sign-in..."
                 return true
             }
             if (mouseX.toInt() in (left + panelWidth - 106)..(left + panelWidth - 14)) {
