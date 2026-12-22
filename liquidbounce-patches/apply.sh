@@ -511,7 +511,7 @@ replace_once(
 build = root / "build.gradle.kts"
 text = build.read_text(encoding="utf-8")
 for line in [
-    '    include(mcef)\n',
+    '    includeModDependency("com.github.CCBlueX:mcef:${project.property("mcef_version")}")\n',
 ]:
     if line not in text:
         raise SystemExit(f"Required browser/theme build line not found: {line.strip()}")
