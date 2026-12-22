@@ -40,8 +40,8 @@ class ScallyHudEditorScreen : Screen(Text.literal("ScallyClient HUD Editor")) {
     override fun render(context: DrawContext, mouseX: Int, mouseY: Int, delta: Float) {
         context.fill(0, 0, width, height, 0x99050912.toInt())
         context.fill(12, 12, width - 12, 48, 0xE51A122B.toInt())
-        context.drawText(textRenderer, Text.literal("SCALLYCLIENT  /  HUD EDITOR"), 24, 25, 0xFFF4E8FF.toInt(), false)
-        context.drawText(textRenderer, Text.literal("DRAG TO MOVE  •  SCROLL TO SCALE  •  ESC TO CLOSE"), 24, 58, 0xFFBCA8D2.toInt(), false)
+        context.drawText(textRenderer, Text.literal("SCALLY TEAM  /  HUD STUDIO"), 24, 25, 0xFFF4E8FF.toInt(), false)
+        context.drawText(textRenderer, Text.literal("DRAG TO MOVE  •  SCROLL TO SCALE  •  ESC TO CLOSE"), 24, 58, 0xFFB8D7E8.toInt(), false)
 
         val listX = width - 150 - number("ArrayListOffsetX")
         val listY = 92 + number("ArrayListOffsetY")
@@ -71,7 +71,7 @@ class ScallyHudEditorScreen : Screen(Text.literal("ScallyClient HUD Editor")) {
         context.drawText(textRenderer, Text.literal("Example Player"), 9, 8, 0xFFF7EEFF.toInt(), false)
         context.drawText(textRenderer, Text.literal("18.0 / 20.0 HP   ARMOR 8"), 9, 24, 0xFFDCC8F0.toInt(), false)
         context.fill(9, 47, 145, 52, 0xFF392B45.toInt())
-        context.fill(9, 47, 131, 52, 0xFFB66CFF.toInt())
+        context.fill(9, 47, 131, 52, 0xFF77D7FF.toInt())
         context.matrices.popMatrix()
 
         val coords = "XYZ  128 / 64 / -32"
@@ -96,7 +96,7 @@ class ScallyHudEditorScreen : Screen(Text.literal("ScallyClient HUD Editor")) {
 
     private fun drawWidget(context: DrawContext, x1: Int, y1: Int, x2: Int, y2: Int, selected: Boolean, label: String) {
         context.fill(x1, y1, x2, y2, if (selected) 0x664F2A75 else 0x443D2850)
-        val edge = if (selected) 0xFFFF9BFF.toInt() else 0xFF9C6CCB.toInt()
+        val edge = if (selected) 0xFFFF9BFF.toInt() else 0xFF5B9AB8.toInt()
         context.fill(x1, y1, x2, y1 + 1, edge)
         context.fill(x1, y2 - 1, x2, y2, edge)
         context.fill(x1, y1, x1 + 1, y2, edge)
