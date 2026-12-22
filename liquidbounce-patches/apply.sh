@@ -109,24 +109,38 @@ object ModuleHud : ClientModule("HUD", Category.RENDER, state = false, hide = tr
 
         val context = event.context
         val width = mc.window.scaledWidth
-        val active = ModuleManager.filter { it.enabled && !it.hidden && it !== ModuleHud }.sortedBy { it.name }
-        active.forEachIndexed { index, module ->
+        val now = System.currentTimeMillis()
+        if (now - lastActiveRefresh >= 120L) {
+            cachedActiveModules = ModuleManager.filter { it.enabled && !it.hidden && it !== ModuleHud }
+                .sortedBy { it.name }.take(14)
+            lastActiveRefresh = now
+        }
+        cachedActiveModules.forEachIndexed { index, module ->
             val label = module.name
-            val x = width - mc.textRenderer.getWidth(label) - arrayListOffsetX
+            val labelWidth = mc.textRenderer.getWidth(label)
+            val rowWidth = labelWidth + 18
+            val x = width - rowWidth - arrayListOffsetX
             val y = arrayListOffsetY + index * arrayListSpacing
             context.matrices.pushMatrix()
-            context.matrices.translate((x + mc.textRenderer.getWidth(label) / 2f), y.toFloat())
+            context.matrices.translate(x.toFloat(), y.toFloat())
             context.matrices.scale(arrayListScale, arrayListScale)
-            context.drawCenteredTextWithShadow(mc.textRenderer, label, 0, 0, 0xFFE9D5FF.toInt())
+            context.fill(0, -2, rowWidth, 11, 0xA9101E30.toInt())
+            context.fill(rowWidth - 2, -2, rowWidth, 11, 0xFF65D7FF.toInt())
+            context.drawText(mc.textRenderer, label, 8, 0, 0xFFEAF8FF.toInt(), false)
             context.matrices.popMatrix()
         }
+
+        context.fill(7, 7, 142, 25, 0xA9101E30.toInt())
+        context.fill(7, 7, 9, 25, 0xFF65D7FF.toInt())
+        context.drawText(mc.textRenderer, "SCALLY TEAM", 15, 9, 0xFFEAF8FF.toInt(), false)
+        context.drawText(mc.textRenderer, "${mc.currentFps} FPS", 15, 18, 0xFF8FD9F5.toInt(), false)
 
         val position = player.blockPos
         val coords = "XYZ " + position.x + " / " + position.y + " / " + position.z
         context.matrices.pushMatrix()
         context.matrices.translate((mc.textRenderer.getWidth(coords) / 2f + coordinatesOffsetX), (mc.window.scaledHeight - coordinatesOffsetY).toFloat())
         context.matrices.scale(coordinatesScale, coordinatesScale)
-        context.drawCenteredTextWithShadow(mc.textRenderer, coords, 0, 0, 0xFFD8C7EE.toInt())
+        context.drawCenteredTextWithShadow(mc.textRenderer, coords, 0, 0, 0xFFB8D7E8.toInt())
         context.matrices.popMatrix()
     }
 
@@ -169,6 +183,8 @@ module_hud_text = module_hud_text.replace(
     + "    val arrayListScale by float(\"ArrayListScale\", 1.0F, 0.5F..2.0F)\n"
     + "    val targetHudScale by float(\"TargetHudScale\", 1.0F, 0.5F..2.0F)\n"
     + "    val coordinatesScale by float(\"CoordinatesScale\", 1.0F, 0.5F..2.0F)\n"
+    + "    private var cachedActiveModules = emptyList<net.ccbluex.liquidbounce.features.module.ClientModule>()\n"
+    + "    private var lastActiveRefresh = 0L\n"
     + "    private var hitMarkerUntil = 0L\n"
     + "    private val healthUpdateHandler = handler<EntityHealthUpdateEvent> { event ->\n"
     + "        if (event.new < event.old && hitMarker && (mc.crosshairTarget as? EntityHitResult)?.entity === event.entity) hitMarkerUntil = System.currentTimeMillis() + hitMarkerDuration\n"
@@ -189,14 +205,14 @@ val_insert = '''        val context = event.context
                 context.matrices.pushMatrix()
                 context.matrices.translate(cardX.toFloat(), cardY.toFloat())
                 context.matrices.scale(targetHudScale, targetHudScale)
-                context.fill(0, 0, cardWidth, 58, 0xD9141024.toInt())
-                context.fill(0, 0, cardWidth, 1, 0xFFB66CFF.toInt())
+                context.fill(0, 0, cardWidth, 58, 0xD9101E30.toInt())
+                context.fill(0, 0, cardWidth, 1, 0xFF65D7FF.toInt())
                 context.drawText(mc.textRenderer, target.displayName, 9, 7, 0xFFF7EEFF.toInt(), false)
                 val health = target.health.coerceAtLeast(0f)
                 val maxHealth = target.maxHealth.coerceAtLeast(1f)
                 context.drawText(mc.textRenderer, Text.literal("%.1f / %.1f HP".format(health, maxHealth)), 9, 22, 0xFFDCC8F0.toInt(), false)
                 context.drawText(mc.textRenderer, Text.literal("ARMOR ${target.armor}"), 9, 34, 0xFFBFC9D8.toInt(), false)
-                context.fill(9, 47, cardWidth - 9, 52, 0xFF392B45.toInt())
+                context.fill(9, 47, cardWidth - 9, 52, 0xFF23445A.toInt())
                 context.fill(9, 47, 9 + ((cardWidth - 18) * (health / maxHealth).coerceIn(0f, 1f)).toInt(), 52, 0xFFB66CFF.toInt())
                 context.matrices.popMatrix()
             }
@@ -204,7 +220,7 @@ val_insert = '''        val context = event.context
         if (hitMarker && System.currentTimeMillis() < hitMarkerUntil) {
             val cx = width / 2
             val cy = height / 2
-            val color = 0xFFFFD6FF.toInt()
+            val color = 0xFFB7F0FF.toInt()
             context.fill(cx - 7, cy - 7, cx - 2, cy - 6, color)
             context.fill(cx - 7, cy - 7, cx - 6, cy - 2, color)
             context.fill(cx + 2, cy - 7, cx + 7, cy - 6, color)
