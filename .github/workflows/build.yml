@@ -1,31 +1,82 @@
-name: Build Glass Client
+name: Build ScallyGram Android
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "scallygram" ]
+    paths:
+      - ".github/workflows/build.yml"
+      - "upstream/exteraGram"
+      - ".gitmodules"
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout ScallyGram and upstream source
         uses: actions/checkout@v4
-      - name: Set up Java 21
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-      - name: Set up Gradle 8.12.1
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.12.1'
-      - name: Build remapped Fabric mod
-        run: gradle --no-daemon clean build
-      - name: Upload compiled JAR
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0"
+
+      - name: Validate owner-provided Telegram credentials
+        env:
+          APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+        run: |
+          test -n "$APP_ID" || { echo "::error::Add TELEGRAM_APP_ID in repository Actions secrets."; exit 1; }
+          test -n "$APP_HASH" || { echo "::error::Add TELEGRAM_APP_HASH in repository Actions secrets."; exit 1; }
+          test -n "$MAPS_V2_API" || { echo "::error::Add MAPS_V2_API in repository Actions secrets."; exit 1; }
+
+      - name: Configure ScallyGram build identity and temporary signing key
+        working-directory: upstream/exteraGram
+        env:
+          APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+        run: |
+          sed -i 's/^APP_PACKAGE=.*/APP_PACKAGE=com.scallygram.messenger/' gradle.properties
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair -v -keystore TMessagesProj/config/exteraGram.jks \
+            -storepass scallygram-ci-temporary -keypass scallygram-ci-temporary \
+            -alias scallygram-ci -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=ScallyGram CI, OU=Development, O=ScallyGram, L=Unknown, ST=Unknown, C=US"
+          cat > API_KEYS <<EOF
+          APP_ID = $APP_ID
+          APP_HASH = "$APP_HASH"
+          MAPS_V2_API = $MAPS_V2_API
+          SIGNING_KEY_PASSWORD = scallygram-ci-temporary
+          SIGNING_KEY_ALIAS = scallygram-ci
+          SIGNING_KEY_STORE_PASSWORD = scallygram-ci-temporary
+          EOF
+
+      - name: Build ScallyGram Lite ARM64 debug APK
+        working-directory: upstream/exteraGram
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :TMessagesProj:assembleLiteArm64Debug
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: glass-client-minecraft-1.21.8
-          path: build/libs/glass-client-*.jar
+          name: ScallyGram-Android-debug
+          path: upstream/exteraGram/TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
