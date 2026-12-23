@@ -1,4 +1,3 @@
-[submodule "upstream/AyuGram4A"]
-	path = upstream/AyuGram4A
-	url = https://github.com/AyuGram/AyuGram4A.git
-	branch = rewrite
+[submodule "upstream/exteraGram"]
+	path = upstream/exteraGram
+	url = https://github.com/exteraSquad/exteraGram.git

@@ -1,19 +1,22 @@
 # ScallyGram
 
-**ScallyGram** is the planned Android Telegram client project.
+**ScallyGram** is an independent Android Telegram client project.
 
-The `scallygram` branch is the migration workspace. The repository currently contains the former Glass Client Minecraft/Fabric project; it is **not yet an Android or Telegram application**, and no APK is available at this stage.
+The `scallygram` branch uses [exteraGram](https://github.com/exteraSquad/exteraGram) as its upstream Android source, pinned as a Git submodule at `upstream/exteraGram`. Clone with submodules enabled:
 
-## Intended direction
-- Android Telegram client based on the AyuGram4A / exteraGram source lineage.
-- ScallyGram branding across app-owned screens, settings, resources, and build metadata.
-- Privacy-oriented features such as message history/anti-delete and Ghost Mode, subject to source support and testing.
+```bash
+git clone --branch scallygram --recurse-submodules https://github.com/telefon20121974-rgb/GlassClient.git
+```
+
+## Project direction
+- ScallyGram branding and an independently designed interface.
+- Privacy features such as message history/anti-delete and Ghost Mode, subject to implementation and testing.
 - Custom themes, fonts, interface settings, cache controls, emoji/sticker customization, and additional privacy options.
 
-## Migration status
-See [SCALLYGRAM_MIGRATION.md](SCALLYGRAM_MIGRATION.md) for the migration plan, current limitations, licensing checks, and required source archive.
+## Current status
+The upstream source is now linked as a pinned submodule; it has **not** yet been copied into the repository's top level, rebranded, built, or packaged as an APK. The former Minecraft/Fabric files are retained for now to avoid destructive replacement before the Android project is migrated and verified.
 
-The existing Minecraft project is being retained temporarily so that the branch is not left in a broken or empty state before the Android replacement is ready.
+## Upstream attribution and licensing
+exteraGram is licensed under **GNU GPL-3.0-or-later** with additional terms in its `ADDITIONAL_TERMS.md`. ScallyGram must preserve the applicable source notices and display in its About/legal screen that it is based on exteraGram, with a link to https://github.com/exteraSquad/exteraGram. ScallyGram must be clearly identified as a modified, independent project and must not use the exteraGram name, logo, or app icon as its own branding.
 
-## Licensing and attribution
-The Android source snapshot has not yet been imported or audited. Its exact license and any additional upstream terms must be reviewed before redistribution. Required copyright notices and license texts will be preserved. ScallyGram will not be presented as an official Telegram, AyuGram, or exteraGram release.
+See [SCALLYGRAM_MIGRATION.md](SCALLYGRAM_MIGRATION.md) for the next migration steps.
