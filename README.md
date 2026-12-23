@@ -1,67 +1,19 @@
-# Glass Client — Minecraft 1.21.8 (Fabric)
+# ScallyGram
 
-Клиентский мод для Minecraft Java 1.21.8 / Fabric / Java 21. Интерфейс ClickGUI полностью встроен в Minecraft и не использует браузер, Chromium или WebView.
+**ScallyGram** is the planned Android Telegram client project.
 
-## Сборка и установка
-Проект собирается GitHub Actions на Java 21 / Gradle 8.12.1. После успешной сборки JAR будет доступен в Artifacts запуска workflow. Установите Fabric Loader для Minecraft 1.21.8 и Fabric API 0.136.1+1.21.8, затем поместите JAR в папку mods.
+The `scallygram` branch is the migration workspace. The repository currently contains the former Glass Client Minecraft/Fabric project; it is **not yet an Android or Telegram application**, and no APK is available at this stage.
 
-## Управление
-- Right Shift — открыть/закрыть ClickGUI.
-- H — включить/выключить HUD.
-- F8 — открыть встроенный Statistics Center.
-- F7 — включить / выключить Performance Mode.
-- Введите текст в поле поиска ClickGUI, чтобы найти модуль по названию или описанию.
-- Прокручивайте список модулей колёсиком мыши.
-- SAVE / LOAD — сохранить или загрузить профиль `default` (в категориях с достаточно широким окном).
-- Нажатие на карточку модуля включает или выключает его.
-- Auto Eat использует еду из хотбара при низком уровне голода.
-- System HUD показывает загрузку CPU и использование RAM (если мониторинг доступен).
-- Session Stats сохраняет время игры, смерти и отслеживаемые клиентом убийства в локальную SQLite-базу.
-- Профили сохраняются в JSON в `.minecraft/config/glassclient/profiles/`; EXPORT / IMPORT создают и восстанавливают ZIP-резервную копию `.minecraft/config/glassclient/profiles-backup.zip`.
+## Intended direction
+- Android Telegram client based on the AyuGram4A / exteraGram source lineage.
+- ScallyGram branding across app-owned screens, settings, resources, and build metadata.
+- Privacy-oriented features such as message history/anti-delete and Ghost Mode, subject to source support and testing.
+- Custom themes, fonts, interface settings, cache controls, emoji/sticker customization, and additional privacy options.
 
-## JavaScript scripts
-Клиент включает встроенный GraalJS runtime. Скрипты размещаются в `.minecraft/config/glassclient/scripts/`. Они загружаются только после включения модуля **Script Engine** в ClickGUI и выгружаются при его выключении.
+## Migration status
+See [SCALLYGRAM_MIGRATION.md](SCALLYGRAM_MIGRATION.md) for the migration plan, current limitations, licensing checks, and required source archive.
 
-Доступный API:
-- `glass.log(text)` — вывести сообщение в лог.
-- `glass.onTick(callback)` — зарегистрировать обработчик клиентского тика.
-- `glass.toggleModule(name)` — переключить известный модуль.
-- `glass.isEnabled(name)` — проверить состояние модуля.
-- `glass.getFps()` — получить текущий FPS.
-- `glass.getPosition()` — получить объект с координатами `x`, `y`, `z` или `null`.
-- `glass.notify(text)` — показать локальное сообщение в чате.
+The existing Minecraft project is being retained temporarily so that the branch is not left in a broken or empty state before the Android replacement is ready.
 
-Пример файла `hello.js`:
-
-```js
-glass.log("Hello from Glass Client!");
-glass.onTick(() => {
-    if (glass.isEnabled("HUD")) {
-        // Client tick callback.
-    }
-});
-```
-
-Скрипты запускаются с отключённым доступом к Java-классам, потокам и нативному коду. Устанавливайте только скрипты, которым доверяете: любой исполняемый код может повлиять на игровой процесс через предоставленный API.
-
-## Примечания и ограничения
-Это развиваемая ранняя версия, а не законченный аналог LiquidBounce. Функции, которых ещё нет в списке реализованных модулей, не следует считать готовыми. X-Ray пока только повышает гамму, а не просвечивает блоки. Staff Alert использует эвристику по никам и может ошибаться. Боевые функции могут нарушать правила серверов и приводить к блокировке аккаунта; используйте их только там, где они разрешены.
-
-
-## Performance Mode
-
-Модуль **Performance Mode** находится в категории Misc. Он включает обратимый профиль локальной графики:
-- дальность прорисовки ограничивается 6 чанками;
-- дальность симуляции ограничивается 4 чанками;
-- смешивание биомов выключается;
-- масштаб прорисовки сущностей ограничивается 0.5;
-- VSync выключается, лимит FPS поднимается до 260;
-- графика переключается на Fast, тени сущностей и Ambient Occlusion отключаются;
-- облака выключаются, частицы ставятся на Minimal, mipmap ограничивается двумя уровнями;
-- Liquid Glass панели переходят на упрощённый рендер без бликов и анимированного sweep;
-- ESP обновляется реже, а список сущностей переиспользуется между проверками;
-- поиск цели Attack Aura выполняется с интервалом, а не каждый тик;
-- Staff Alert проверяет список игроков раз в секунду;
-- запись статистики в SQLite выполняется раз в 10 секунд вместо каждой секунды.
-
-При выключении Performance Mode исходные значения четырёх видеонастроек восстанавливаются. При штатном завершении игры восстановление также выполняется.
+## Licensing and attribution
+The Android source snapshot has not yet been imported or audited. Its exact license and any additional upstream terms must be reviewed before redistribution. Required copyright notices and license texts will be preserved. ScallyGram will not be presented as an official Telegram, AyuGram, or exteraGram release.
