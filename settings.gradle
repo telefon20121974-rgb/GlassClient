@@ -5,4 +5,4 @@ pluginManagement {
         mavenCentral()
     }
 }
-rootProject.name = 'GlassClient'
+rootProject.name = 'ScallyGram-Migration'
